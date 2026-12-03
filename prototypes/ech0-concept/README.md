@@ -129,8 +129,15 @@ story, menus, audio, saving. (Upgrades were cut at first and added in iteration 
 
 ## Status
 
-In progress.
+Concluded 2026-12-04. Verdict: **PIVOT**. Full report: [REPORT.md](REPORT.md).
 
 ## Findings
 
-*(filled in after the playtest debrief)*
+- Hypothesis **refuted**: the player hunted and saw no reason to sneak (1 shadow passed quietly vs.
+  many frightened). Noise paid out Echo, upgrades and pillars and cost almost nothing.
+- Hero nearly invulnerable; the loop flattened into "shadow → shot → Echo"; too little to explore
+  (no jumping, no interiors).
+- Worth keeping: Echo pillars that call the miniboss on the 7th kill (best moment), the yellow crack
+  ring-and-light minigame, weak spots, shadow groups, day/night, metro base with upgrades.
+- Pivot direction: silence must earn its own rewards (cracks, notes, interiors), noise must escalate
+  into real danger (boss, crowds), and the world needs places to explore.
