@@ -1,0 +1,18 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# Question: Does "noise -> shadow fear -> creature" create a tense choice between sneaking and hunting?
+# Date: 2026-12-03
+# Unity-generated folders: caches and per-user state, never committed.
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+*.csproj
+*.sln
+*.slnx
+*.user
+.vs/
+.idea/

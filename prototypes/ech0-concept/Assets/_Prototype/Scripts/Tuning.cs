@@ -1,0 +1,257 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: Does "noise -> shadow fear -> creature" create a tense choice between sneaking and hunting?
+// Date: 2026-12-03
+
+namespace Ech0Prototype
+{
+    /// <summary>Every tuning value of the prototype, in one place, so a change is one edit.</summary>
+    public static class Tuning
+    {
+        // Player
+        public const float WalkSpeed = 3f;
+        public const float SprintSpeed = 6.5f;
+        public const float MouseSensitivity = 0.08f;
+        public const float PlayerMaxHealth = 100f;
+
+        // Stamina: sprinting is a decision, not a mode
+        public const float StaminaMax = 6f;               // seconds of sprint (was 4: more dynamic, iteration 8)
+        public const float StaminaRegen = 1f;             // per second, after the delay (was 0.6)
+        public const float StaminaRegenDelay = 0.6f;      // seconds after sprinting stops (was 0.8)
+        public const float ExhaustedRecoverLevel = 1.5f;  // emptied stamina: no sprint until it is back to this
+        public const float ExhaustedWalkSpeed = 2.2f;     // out of breath: slower than walking
+
+        // District
+        public const int ShadowCount = 16;                // was 12; now in groups
+        // Shadow groups: they drift together, and one panicking member frightens the rest
+        public const int ShadowGroupMin = 2;
+        public const int ShadowGroupMax = 4;
+        public const float ShadowGroupSpread = 2.5f;      // members stay within this of the group's anchor
+        public const float ShadowGroupRoam = 10f;         // the anchor drifts to street points this far away
+        public const float ShadowGroupDriftSpeed = 0.5f;
+        public const float ShadowGroupPanicSpread = 0.45f; // fear each member gets when another panics (1 = panic)
+        public const float StationRadius = 3.5f;          // standing this close to the goal entrance = arrived
+        public const float StairsRadius = 2.5f;           // this close to the base stairs (street or hall) = E takes them
+        public const float HearthRadius = 2.5f;           // this close to the Echo hearth in the hall = upgrade menu
+        public const float Gravity = -20f;
+
+        // Noise: a pulse every StepInterval while moving, one pulse per shot
+        public const float StepInterval = 0.3f;
+        public const float WalkNoiseRadius = 1.8f;
+        public const float WalkNoiseStrength = 0.12f;
+        public const float SprintNoiseRadius = 9f;
+        public const float SprintNoiseStrength = 0.35f;
+        public const float ShotNoiseRadius = 14f;
+        public const float ShotNoiseStrength = 1.2f;
+
+        // Shadows
+        public const float ShadowWanderSpeed = 0.8f;
+        public const float ShadowFearDecay = 0.15f;      // fear lost per second
+        public const float ShadowAlertThreshold = 0.3f;  // fear above this: the shadow stops and watches
+        public const float ShadowPanicTime = 0.7f;       // seconds of trembling before a creature is born
+        public const float ShadowRespawnDelay = 25f;
+        public const float EncounterEnterDistance = 4.5f; // player this close = an encounter starts
+        public const float EncounterExitDistance = 9f;    // player this far again = encounter over
+
+        // Shadows: presence. Being close frightens a shadow even without noise.
+        public const float ShadowPresenceRadius = 3.5f;
+        public const float ShadowPresenceFearRate = 0.45f; // fear per second at point-blank, fading to 0 at the radius
+        public const float ShadowPresenceStillFactor = 0.5f; // standing still near it frightens it half as fast
+
+        // Creatures — shared
+        public const float CreatureAttackRange = 1.4f;
+        public const float CreatureKeepGap = 0.6f;        // creatures stop this far beyond their own radius (still within attack range)
+        public const float CreaturePushBackSpeed = 2f;    // and step back if pressed closer
+        public const float PointBlankReach = 1.6f;        // a shot hits a creature this close at once...
+        public const float PointBlankRadius = 0.35f;      // ...within this radius of the camera's ray
+        public const float CreatureTurnSpeed = 10f;       // how fast a creature turns to face where it moves
+        public const float CreatureFrenzyMultiplier = 1.45f; // (was 1.6, base speeds went up) while the player sprints, creatures hear it and speed up
+        public const float CreatureRepathInterval = 0.25f;  // seconds between NavMesh path updates
+        public const float CreatureCornerReach = 0.8f;      // a path corner this close counts as reached
+
+        // Weak spots: a glowing point on each creature. A hit there makes it stagger: it reels back a step
+        // and leans away from the hit, then sways upright. It does not fall and does nothing meanwhile.
+        public const float StunTime = 0.9f;
+        public const float StaggerTilt = 25f;             // degrees it leans back at the moment of the hit
+        public const float StaggerDistance = 1.2f;        // metres it is pushed back
+        public const float StaggerPushTime = 0.2f;        // the push happens over the first part of the stagger
+        public const float WeakSpotTolerance = 0.08f;     // extra hit radius around the visible spot
+
+        // Effects
+        public const float RiftHoldTime = 1f;             // the crack glows this long after the creature is out
+        public const float RiftFadeTime = 1.5f;
+        public const float RiftFogRate = 20f;             // red fog puffs per second, for about a second
+        public const int RiftFogBurst = 15;               // puffs at the moment the street cracks
+        public const int CritSparkCount = 40;
+        public const int HitSparkCount = 16;              // an ordinary body hit: sparks in the creature's colour
+        public const int HitFragmentCount = 6;            // dark chips knocked off the body
+        public const float HitJoltTime = 0.15f;           // the body swells and shudders this long after a hit
+        public const float HitJoltScale = 0.18f;          // how much it swells at the moment of the hit
+        public const float HitStopTime = 0.06f;           // real seconds the world nearly freezes on a crit
+        public const float HitStopScale = 0.05f;
+
+        // Bloom: the glow around bright things
+        public const float BloomThreshold = 0.75f;        // brightness above which a pixel starts to glow
+        public const float BloomIntensity = 1.4f;         // how strong the glow is (0 = off)
+        public const float BloomScatter = 0.7f;           // how far it spreads (0..1)
+
+        // Stalker (Переслідувач): steady straight chase
+        public const float StalkerSpeed = 5.2f;           // was 4.2; between walking and sprinting, frenzied 7.5 > sprint 6.5
+        public const int StalkerHits = 3;
+        public const float StalkerDamage = 20f;
+
+        // Lunger (Стрибун): creeps closer, winds up, dashes, then stands exposed
+        public const float LungerApproachSpeed = 4.2f;    // was 3.2
+        public const float LungerTriggerDistance = 9f;
+        public const float LungerWindupTime = 0.45f;
+        public const float LungerDashSpeed = 15f;         // was 13
+        public const float LungerDashTime = 0.55f;
+        public const float LungerRecoverTime = 1.3f;
+        public const int LungerHits = 2;
+        public const float LungerDamage = 25f;
+
+        // Circler (Кружляч): orbits the player, then darts in
+        public const float CirclerSpeed = 4.4f;           // was 3.8 (and 5 before that: too hard to hit); orbit 0.63 rad/s
+        public const float CirclerOrbitRadius = 7f;       // was 6
+        public const float CirclerHoverTime = 0.4f;       // freezes and glows before each dart: the hit window
+        public const float CirclerDartInterval = 3.5f;
+        public const float CirclerDartTime = 1f;
+        public const float CirclerDartSpeed = 9f;         // was 7.5
+        public const int CirclerHits = 3;
+        public const float CirclerDamage = 15f;
+
+        // Crawler (Повзун): slow, low, tough, hits hard
+        public const float CrawlerSpeed = 2.9f;           // was 2.2
+        public const int CrawlerHits = 6;
+        public const float CrawlerDamage = 35f;
+
+        // Which creature each fear cause gives birth to: chance of its own kind, else a random other kind
+        // 0 = fully random creatures (current, asked for after playtest); 0.7 = the cause usually decides the kind
+        public const float CauseMatchChance = 0f;
+        public const float CreatureAttackCooldown = 1f;
+        public const float CreatureEmergeTime = 0.6f;
+        // Twin births: a panicking shadow sometimes gives birth to two creatures
+        public const float TwinBirthChanceDay = 0.3f;
+        public const float TwinBirthChanceNight = 0.6f;
+        public const float TwinBirthOffset = 1.8f;        // metres between the two rifts
+        public const float CreatureGiveUpDistance = 30f;
+        public const float CreatureGiveUpTime = 6f;
+
+        // Roamers: a few creatures already wander the streets, not born from any shadow.
+        // They walk calmly until they see you (or hear you), then hunt by their kind's pattern;
+        // when they lose you they go back to wandering instead of dissolving.
+        // How many roam: RoamersDay / RoamersNight in the Day and night block below.
+        public const float RoamerNightArrivalDelay = 3f;  // at night a missing roamer comes back this fast (was 8)
+        public const float RoamerWanderSpeed = 1.9f;      // was 1.4
+        public const float RoamerSightDistance = 24f;     // sees the player this far, if no wall is between (was 14)
+        public const float RoamerNoticeDistance = 6f;     // this close it notices you even behind cover (was 3)
+        public const float RoamerHearingMultiplier = 1.5f; // hears your noise this much farther than its radius (was 1)
+        public const float RoamerRespawnDelay = 30f;      // seconds before a killed roamer is replaced
+        public const float RoamerMinSpawnDistance = 30f;  // never appears closer than this to the player
+
+        // Day and night. A full 24 h takes DayLengthSeconds of real time (600 s: one game hour = 25 s).
+        public const float DayLengthSeconds = 600f;
+        public const float StartHour = 14f;               // a calm afternoon first; night comes ~3 min in
+        public const float DuskStartHour = 19f;           // 19-21 dusk, 21-5 night, 5-7 dawn, 7-19 day
+        public const float NightStartHour = 21f;
+        public const float NightEndHour = 5f;
+        public const float DawnEndHour = 7f;
+        public const float WakeHour = 7f;                 // sleeping on the hall bench skips to this hour
+        public const float SunIntensity = 1.1f;
+        public const float MoonIntensity = 0.15f;
+        public const float DayFogDensity = 0.02f;
+        public const float NightFogDensity = 0.045f;
+        // What night changes: more roamers, faster creatures, more Echo per kill
+        public const int RoamersDay = 1;
+        public const int RoamersNight = 10;              // was 4: the night belongs to the nightmares
+        public const float NightCreatureSpeedBonus = 0.15f; // +15% speed at full night
+        public const int EchoPerKillDay = 1;
+        public const int EchoPerKillNight = 2;
+        public const float BenchRadius = 2f;              // this close to the hall bench = E sleeps until morning
+
+        // Echo pillar: each kill raises (or feeds) a column of light that draws shadows to it
+        public const float PillarLifetime = 45f;          // seconds after the last kill near it
+        public const float PillarFadeTime = 5f;           // fades out (and stops pulling) at the end
+        public const float PillarMergeRadius = 15f;       // a kill this close feeds the existing column
+        public const int PillarSeedKills = 2;             // kills this close together raise a column
+        public const float PillarSeedWindow = 60f;        // ...within this many seconds of each other
+        public const float PillarAttractBase = 18f;       // pull radius with one kill
+        public const float PillarAttractPerKill = 8f;     // + per further kill
+        public const float PillarAttractMax = 70f;
+        public const float PillarRadiusBase = 0.35f;      // beam radius with one kill
+        public const float PillarRadiusPerKill = 0.2f;
+        public const float PillarRadiusMax = 1.6f;
+        public const float PillarGatherMin = 3f;          // shadows gather in a ring this far from it
+        public const float PillarGatherMax = 6f;
+        public const float PillarSwirlRate = 25f;         // vortex sparks per second, per kill (up to 6)
+        public const float PillarSwirlSpin = 2.5f;        // radians per second
+        public const float PillarSwirlRise = 2f;          // metres per second
+        public const float ShadowAttractSpeed = 1.3f;
+        public const int PillarBossKills = 7;             // kills feeding one column that call out its guardian
+
+        // Miniboss: Вартовий вихору (the vortex guardian)
+        public const int BossHits = 24;
+        public const float BossDamage = 30f;              // a blow when it reaches you
+        public const float BossSpeed = 3.6f;
+        public const float BossEmergeTime = 2.2f;         // rises slowly out of a huge rift
+        public const float BossRiftScale = 2.6f;
+        public const float BossSlamTrigger = 6f;          // it rears up to slam when you are this close
+        public const float BossSlamInterval = 5f;
+        public const float BossSlamWindup = 1f;           // rearing and glowing: the moment to hit its core
+        public const float BossSlamRadius = 6f;
+        public const float BossSlamDamage = 35f;
+        public const float BossRecoverTime = 1.4f;        // stands still after a slam
+        public const float BossStunFactor = 0.5f;         // a crit staggers it half as long
+        public const int BossEcho = 10;     // a drawn group's anchor moves this fast
+
+        // Yellow cracks: seams to the real world, held shut in silence (E)
+        public const int CrackCount = 4;
+        public const float CrackMinSpacing = 30f;
+        public const float CrackBottom = 0.4f;            // the seam hangs from this height...
+        public const float CrackHeight = 2.4f;            // ...this tall
+        public const float CrackUseRadius = 2.8f;         // stand this close and hold E
+        public const float CrackHoldTime = 6f;            // seconds on the light to seal it
+        public const float CrackRingRadius = 0.19f;       // the ring's size, in the HUD field (field radius = 1)
+        public const float CrackRingMouseSpeed = 0.004f;  // field units per pixel of mouse movement
+        public const float CrackDotSpeed = 0.8f;          // how fast the light runs its path
+        public const float CrackFieldPixels = 170f;       // the HUD field's radius on screen
+        public const float CrackGraceTime = 1f;           // no strain from losing the light at the start
+        public const float CrackOnTargetRelief = 0.06f;   // strain eased per second while the light is in the ring
+        public const float CrackSpeedUp = 1.2f;           // the light wanders this much faster near the end
+        public const float CrackProgressDecay = 0.12f;    // progress lost per second off the light or letting go
+        public const float CrackOffTargetStrain = 0.5f;   // strain per second off the light
+        public const float CrackMoveStrain = 1.4f;        // strain per second while moving
+        public const float CrackDamageStrain = 0.5f;      // strain per hit taken
+        public const float CrackNoiseStrain = 0.4f;       // strain per unit of loud noise strength nearby
+        public const float CrackNoiseRadius = 12f;
+        public const float CrackStrainDecay = 0.1f;       // strain lost per second when not holding
+        public const float CrackBurstNoiseRadius = 18f;   // a failed hold crashes: shadows this close are frightened
+        public const float CrackBurstNoiseStrength = 1.5f;
+        public const float CrackRetryDelay = 2f;
+        public const float CrackCalmRadius = 10f;         // the light a sealed crack leaves calms shadows this close
+        public const float CrackCalmFearFactor = 0.5f;    // ...they gain fear half as fast
+
+        // Sphere of Dispersion
+        public const int SphereMaxCharges = 8;
+        public const float SphereRechargeTime = 2.5f;     // seconds per charge
+        public const float SphereFireCooldown = 0.25f;
+        public const float ProjectileSpeed = 90f;         // was 45: too slow to hit the Circler
+        public const float ProjectileLifetime = 2f;
+        public const float ProjectileHitRadius = 0.3f;    // arrows hit anything within this distance of their path
+
+        // Upgrades, bought with Echo at the base station (keys 1-4). Price: base + level * step (2, 3, 4).
+        public const int UpgradeMaxLevel = 3;
+        public const int UpgradeBaseCost = 2;
+        public const int UpgradeCostStep = 1;
+        public const float UpgradeHealthPerLevel = 25f;
+        public const float UpgradeStaminaPerLevel = 1.5f;     // seconds of sprint
+        public const float UpgradeStaminaRegenPerLevel = 0.2f;
+        public const int UpgradeChargesPerLevel = 2;
+        public const float UpgradeRechargeFactor = 0.8f;      // recharge time x0.8 per level
+        public const float UpgradeStunPerLevel = 0.25f;       // longer weak-spot stagger
+        public const float UpgradeQuietFactor = 0.75f;        // step and sprint noise radius x0.75 per level
+
+        // Echo
+        public const float EchoPickupRadius = 1.6f;
+        public const float EchoHeal = 10f;
+    }
+}

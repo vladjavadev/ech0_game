@@ -1,0 +1,238 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: Does "noise -> shadow fear -> creature" create a tense choice between sneaking and hunting?
+// Date: 2026-12-03
+
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Ech0Prototype
+{
+    /// <summary>Bare IMGUI HUD: health, charges, Echo, crosshair, damage flash, controls hint, finish screen.</summary>
+    public class PrototypeHud : MonoBehaviour
+    {
+        const float HintSeconds = 12f;
+        GUIStyle _style;
+        GUIStyle _big;
+        Texture2D _white;
+        bool _showDebug;
+
+        void Update()
+        {
+            if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame) _showDebug = !_showDebug;
+        }
+
+        void OnGUI()
+        {
+            var player = PlayerController.Instance;
+            if (player == null) return;
+            if (_style == null)
+            {
+                _style = new GUIStyle(GUI.skin.label) { fontSize = 18 };
+                _style.normal.textColor = new Color(0.85f, 0.85f, 0.9f);
+                _big = new GUIStyle(_style) { fontSize = 22, alignment = TextAnchor.MiddleCenter };
+                _white = Texture2D.whiteTexture;
+            }
+
+            // Damage flash
+            float hurt = Mathf.Clamp01(1f - (Time.time - player.LastDamageTime) / 0.6f);
+            if (hurt > 0f)
+            {
+                GUI.color = new Color(0.8f, 0f, 0f, 0.35f * hurt);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _white);
+                GUI.color = Color.white;
+            }
+
+            var weapon = player.GetComponent<SphereWeapon>();
+            GUI.Label(new Rect(16, 12, 900, 30),
+                $"Здоров'я {player.Health:0}/{Upgrades.MaxHealth:0}    Заряди {Mathf.FloorToInt(weapon.Charges)}/{weapon.MaxCharges}    Ехо {Upgrades.Echo}    Розколи {YellowCrack.SealedCount}/{YellowCrack.Total}",
+                _style);
+
+            // Stamina bar: amber, red while out of breath
+            float stamina = player.Stamina / Upgrades.StaminaMax;
+            GUI.color = new Color(0f, 0f, 0f, 0.5f);
+            GUI.DrawTexture(new Rect(16, 42, 200, 8), _white);
+            GUI.color = player.Exhausted ? new Color(0.9f, 0.2f, 0.15f) : new Color(1f, 0.75f, 0.3f);
+            GUI.DrawTexture(new Rect(16, 42, 200 * stamina, 8), _white);
+            GUI.color = Color.white;
+            if (player.Exhausted) GUI.Label(new Rect(224, 33, 200, 30), "задишка", _style);
+
+            // Where the goal and the base are
+            if (!player.Finished && !player.Underground)
+            {
+                if (MetroGoal.Goal != null)
+                    GUI.Label(new Rect(Screen.width - 440, 12, 420, 30), "Мета: " + Direction(player, MetroGoal.Goal), _style);
+                if (MetroGoal.Base != null)
+                    GUI.Label(new Rect(Screen.width - 440, 38, 420, 30), "База: " + Direction(player, MetroGoal.Base), _style);
+            }
+
+            // Stairs prompts, and the upgrade menu at the Echo hearth down in the hall
+            var hall = MetroHall.Instance;
+            var prompt = new Rect(0, Screen.height * 0.62f, Screen.width, 30);
+            if (MetroGoal.Base != null && MetroGoal.Base.PlayerInside)
+                GUI.Label(prompt, "E — спуститися в метро", _big);
+            if (hall != null && player.Underground && !player.Finished)
+            {
+                if (hall.PlayerNearHearth) DrawUpgradeMenu();
+                else if (hall.PlayerNearExit) GUI.Label(prompt, "E — піднятися на вулицю", _big);
+                else if (hall.PlayerNearBench && DayNight.Instance != null)
+                    GUI.Label(prompt, DayNight.Instance.CanSleep ? "E — спати до ранку" : "Спати можна з 19:00, коли сутеніє", _big);
+                GUI.Label(new Rect(16, 60, 700, 30), $"Метро «{MetroGoal.Base?.StationName}»: тут безпечно. Ехо: {Upgrades.Echo}. Прокачка — біля вогнища Ехо.", _style);
+            }
+
+            // A short black fade on every stairs trip or respawn
+            float fade = Mathf.Clamp01(1f - (Time.time - player.LastTeleportTime) / 0.6f);
+            if (fade > 0f)
+            {
+                GUI.color = new Color(0f, 0f, 0f, fade);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _white);
+                GUI.color = Color.white;
+            }
+
+            // Clock and phase, top centre
+            var clock = DayNight.Instance;
+            if (clock != null && !player.Finished)
+            {
+                string extra = clock.Night >= 0.5f ? "   кошмари сильніші, Ехо x2" : "";
+                GUI.Label(new Rect(0, 8, Screen.width, 30), $"{clock.ClockText}  ·  {clock.PhaseName}{extra}", _big);
+            }
+
+            // Yellow cracks: the prompt, the hold bars, and the message line just revealed
+            var crack = YellowCrack.Active;
+            if (crack != null)
+            {
+                // The field: a faint circle; the ring you steer; the light that runs away from it.
+                float field = Tuning.CrackFieldPixels;
+                Vector2 c = new Vector2(Screen.width / 2f, Screen.height / 2f);
+                GUI.color = new Color(1f, 0.85f, 0.3f, 0.15f);
+                DrawRing(c, field, 2f, 48);
+                Vector2 ring = c + new Vector2(crack.Ring.x, -crack.Ring.y) * field;
+                Vector2 dot = c + new Vector2(crack.Dot.x, -crack.Dot.y) * field;
+                float strainTint = Mathf.Clamp01(crack.Strain);
+                GUI.color = crack.OnTarget ? new Color(1f, 0.9f, 0.4f, 0.95f) : Color.Lerp(new Color(1f, 0.85f, 0.3f, 0.7f), new Color(1f, 0.2f, 0.1f, 0.95f), strainTint);
+                DrawRing(ring, Tuning.CrackRingRadius * field, 3f, 32);
+                // Progress: an arc of dots creeping round the ring
+                int filled = Mathf.FloorToInt(Mathf.Clamp01(crack.Progress) * 32);
+                GUI.color = new Color(1f, 0.95f, 0.6f, 1f);
+                for (int i = 0; i < filled; i++)
+                {
+                    float a = i / 32f * Mathf.PI * 2f - Mathf.PI / 2f;
+                    Vector2 p = ring + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (Tuning.CrackRingRadius * field + 7f);
+                    GUI.DrawTexture(new Rect(p.x - 2, p.y - 2, 4, 4), _white);
+                }
+                GUI.color = new Color(1f, 1f, 0.85f, 1f);
+                GUI.DrawTexture(new Rect(dot.x - 6, dot.y - 6, 12, 12), _white);
+
+                float w = 300f, x = (Screen.width - w) / 2f, y = c.y + field + 20f;
+                GUI.color = new Color(0f, 0f, 0f, 0.6f);
+                GUI.DrawTexture(new Rect(x, y, w, 8), _white);
+                GUI.DrawTexture(new Rect(x, y + 14, w, 6), _white);
+                GUI.color = new Color(1f, 0.85f, 0.3f);
+                GUI.DrawTexture(new Rect(x, y, w * Mathf.Clamp01(crack.Progress), 8), _white);
+                GUI.color = new Color(0.9f, 0.2f, 0.1f);
+                GUI.DrawTexture(new Rect(x, y + 14, w * Mathf.Clamp01(crack.Strain), 6), _white);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(0, y + 24, Screen.width, 30),
+                    crack.OnTarget ? "тримай світло в кільці… не рухайся, не шуми" : "мишею наведи кільце на світло", _big);
+            }
+            else if (YellowCrack.Near != null)
+            {
+                GUI.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), "Утримуй E — закрий розкол у тиші", _big);
+            }
+            if (Time.time - YellowCrack.LastMessageTime < 8f && YellowCrack.LastMessage != null)
+            {
+                GUI.color = new Color(1f, 0.85f, 0.35f, Mathf.Clamp01(8f - (Time.time - YellowCrack.LastMessageTime)));
+                GUI.Label(new Rect(0, Screen.height * 0.25f, Screen.width, 40), YellowCrack.LastMessage, _big);
+                GUI.color = Color.white;
+            }
+
+            // The miniboss's health bar, under the clock
+            var boss = Creature.ActiveBoss;
+            if (boss != null && !player.Finished && !player.Underground)
+            {
+                float w = 420f, x = (Screen.width - w) / 2f;
+                GUI.Label(new Rect(0, 38, Screen.width, 28), "Вартовий вихору", _big);
+                GUI.color = new Color(0f, 0f, 0f, 0.6f);
+                GUI.DrawTexture(new Rect(x, 68, w, 10), _white);
+                GUI.color = new Color(1f, 0.4f, 0.1f);
+                GUI.DrawTexture(new Rect(x, 68, w * boss.HealthFraction, 10), _white);
+                GUI.color = Color.white;
+            }
+
+            // Crosshair (hidden while the crack's ring takes its place)
+            GUI.color = new Color(1f, 0.8f, 0.4f, crack != null ? 0f : 0.8f);
+            GUI.DrawTexture(new Rect(Screen.width / 2f - 2, Screen.height / 2f - 2, 4, 4), _white);
+            GUI.color = Color.white;
+
+            // Weak-spot hit marker: four white ticks around the crosshair for a moment
+            float crit = 1f - (Time.time - Creature.LastCritTime) / 0.35f;
+            if (crit > 0f)
+            {
+                float cx = Screen.width / 2f, cy = Screen.height / 2f, gap = 10f, len = 10f;
+                GUI.color = new Color(1f, 1f, 1f, crit);
+                GUI.DrawTexture(new Rect(cx - gap - len, cy - 1, len, 3), _white);
+                GUI.DrawTexture(new Rect(cx + gap, cy - 1, len, 3), _white);
+                GUI.DrawTexture(new Rect(cx - 1, cy - gap - len, 3, len), _white);
+                GUI.DrawTexture(new Rect(cx - 1, cy + gap, 3, len), _white);
+                GUI.Label(new Rect(cx + 24, cy - 30, 200, 30), "КРИТ", _style);
+                GUI.color = Color.white;
+            }
+
+            if (Stats.Elapsed < HintSeconds && !player.Finished)
+            {
+                GUI.Label(new Rect(16, Screen.height - 70, 1000, 60),
+                    "WASD — рух (тихо)   Shift — біг (гучно, ~4 с, істоти чують і пришвидшуються)   ЛКМ — Сфера (гучно)\nДійди до станції «Кінцева» в далекому кутку. Ехо з істот неси в метро (E на сходах) і прокачуйся біля вогнища.   Esc — звільнити мишу",
+                    _style);
+            }
+
+            if (_showDebug)
+                GUI.Label(new Rect(16, 60, 500, 240), Stats.Summary(), _style);
+
+            if (player.Finished)
+            {
+                GUI.color = new Color(0f, 0f, 0f, 0.75f);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _white);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(0, 0, Screen.width, Screen.height),
+                    "Ти дійшов до станції «Кінцева».\n\n" + Stats.Summary() + "\n\nR — ще раз", _big);
+            }
+        }
+
+        /// <summary>A circle of small squares (IMGUI has no line drawing).</summary>
+        void DrawRing(Vector2 centre, float radius, float thickness, int steps)
+        {
+            for (int i = 0; i < steps; i++)
+            {
+                float a = i / (float)steps * Mathf.PI * 2f;
+                Vector2 p = centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
+                GUI.DrawTexture(new Rect(p.x - thickness, p.y - thickness, thickness * 2f, thickness * 2f), _white);
+            }
+        }
+
+        static string Direction(PlayerController player, MetroGoal station)
+        {
+            Vector3 to = station.transform.position - player.transform.position;
+            to.y = 0f;
+            float angle = Vector3.SignedAngle(player.transform.forward, to, Vector3.up);
+            string side = Mathf.Abs(angle) < 30f ? "попереду" : Mathf.Abs(angle) > 150f ? "позаду"
+                : angle > 0f ? "праворуч" : "ліворуч";
+            return $"«{station.StationName}» {to.magnitude:0} м, {side}";
+        }
+
+        void DrawUpgradeMenu()
+        {
+            float w = 700f, h = 190f;
+            var rect = new Rect((Screen.width - w) / 2f, Screen.height * 0.58f, w, h);
+            GUI.color = new Color(0f, 0f, 0f, 0.7f);
+            GUI.DrawTexture(rect, _white);
+            GUI.color = Color.white;
+            string text = $"Вогнище Ехо. Ехо: {Upgrades.Echo}. Клавіші 1-4 — прокачати:\n";
+            for (int i = 0; i < 4; i++)
+            {
+                var kind = (UpgradeKind)i;
+                string price = Upgrades.IsMaxed(kind) ? "макс." : $"{Upgrades.Cost(kind)} Ехо";
+                text += $"\n{i + 1}  {Upgrades.Name(kind)}  {Upgrades.Level(kind)}/{Tuning.UpgradeMaxLevel}  ({Upgrades.Effect(kind)}): {price}";
+            }
+            GUI.Label(new Rect(rect.x + 16, rect.y + 10, w - 32, h - 20), text, _style);
+        }
+    }
+}
