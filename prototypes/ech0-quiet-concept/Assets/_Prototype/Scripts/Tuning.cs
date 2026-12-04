@@ -11,6 +11,12 @@ namespace Ech0Prototype
         public const float WalkSpeed = 3f;
         public const float SprintSpeed = 6.5f;
         public const float MouseSensitivity = 0.08f;
+        // Phone (on-screen controls)
+        public const float TouchLookDegreesPerScreen = 160f; // a swipe the screen's height turns this far
+        public const float TouchStickRadius = 110f;          // joystick reach, in 720p pixels
+        public const float TouchStickDeadZone = 0.15f;
+        public const float CrackRingTouchSpeed = 3f;         // ring travel (field radii) per screen-height swipe
+        public const float TouchHudScaleBase = 680f;         // the HUD is drawn as if the screen were this tall
         public const float PlayerMaxHealth = 60f;         // prototype 2: a vulnerable hero (was 100)
         public const float CreatureDamageMultiplier = 1.3f; // every blow to the hero hits this much harder
         public const float JumpHeight = 1.5f;             // clears the 1.2 m crate steps up to the roofs

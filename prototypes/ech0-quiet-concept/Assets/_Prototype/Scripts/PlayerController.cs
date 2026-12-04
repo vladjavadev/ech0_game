@@ -81,47 +81,39 @@ namespace Ech0Prototype
 
         void Update()
         {
-            var kb = Keyboard.current;
-            var mouse = Mouse.current;
-            if (kb == null || mouse == null) return;
-
-            if (kb.escapeKey.wasPressedThisFrame)
+            if (GameInput.EscapePressed)
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
             }
-            if (mouse.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
+            if (GameInput.ClickPressed && Cursor.lockState != CursorLockMode.Locked)
                 LockCursor();
 
             if (Finished)
             {
-                if (kb.rKey.wasPressedThisFrame) RestartRun();
+                if (GameInput.RestartPressed) RestartRun();
                 return;
             }
 
             // Look
-            if (Cursor.lockState == CursorLockMode.Locked && YellowCrack.Active == null) // the mouse steers the crack's ring instead
+            if (GameInput.Looking && YellowCrack.Active == null) // the mouse (or right thumb) steers the crack's ring instead
             {
-                Vector2 delta = mouse.delta.ReadValue() * Tuning.MouseSensitivity;
+                Vector2 delta = GameInput.LookDegrees;
                 transform.Rotate(0f, delta.x, 0f);
                 _pitch = Mathf.Clamp(_pitch - delta.y, -85f, 85f);
                 CameraTransform.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
             }
 
             // Move
-            Vector2 input = Vector2.zero;
-            if (kb.wKey.isPressed) input.y += 1f;
-            if (kb.sKey.isPressed) input.y -= 1f;
-            if (kb.dKey.isPressed) input.x += 1f;
-            if (kb.aKey.isPressed) input.x -= 1f;
+            Vector2 input = GameInput.Move;
             bool moving = input.sqrMagnitude > 0.01f;
             IsMoving = moving;
             bool wasSprinting = IsSprinting;
-            IsSprinting = moving && kb.leftShiftKey.isPressed && !Exhausted && Stamina > 0f;
+            IsSprinting = moving && GameInput.SprintHeld && !Exhausted && Stamina > 0f;
             if (IsSprinting && !wasSprinting) Stats.SprintStarts++;
 
             // Invisibility from a hidden artifact
-            if (kb.qKey.wasPressedThisFrame && !Invisible && InvisibilityCharges > 0 && !Underground)
+            if (GameInput.InvisibilityPressed && !Invisible && InvisibilityCharges > 0 && !Underground)
             {
                 InvisibilityCharges--;
                 InvisibleUntil = Time.time + Tuning.InvisibilityTime;
@@ -134,7 +126,7 @@ namespace Ech0Prototype
 
             if (_cc.isGrounded && _verticalVelocity < 0f) _verticalVelocity = -2f;
             // Jump (quiet): up the crate stairs to the roofs
-            if (_cc.isGrounded && kb.spaceKey.wasPressedThisFrame && YellowCrack.Active == null)
+            if (_cc.isGrounded && GameInput.JumpPressed && YellowCrack.Active == null)
                 _verticalVelocity = Mathf.Sqrt(2f * Tuning.JumpHeight * -Tuning.Gravity);
             _verticalVelocity += Tuning.Gravity * Time.deltaTime;
             move.y = _verticalVelocity;

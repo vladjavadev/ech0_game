@@ -21,7 +21,6 @@ namespace Ech0Prototype
         static readonly Vector3 HearthLocal = new Vector3(0f, 0f, -2f);
         static readonly Vector3 ExitLocal = new Vector3(0f, 0f, HallLength / 2f - 1.5f);
         static readonly Vector3 BenchLocal = new Vector3(-HallWidth / 2f + 0.6f, 0f, -7f);
-        static readonly Key[] BuyKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 };
 
         public static MetroHall Instance { get; private set; }
 
@@ -99,20 +98,18 @@ namespace Ech0Prototype
             PlayerNearExit = FlatDistance(player.transform.position, transform.TransformPoint(ExitLocal)) < Tuning.StairsRadius;
             PlayerNearBench = FlatDistance(player.transform.position, transform.TransformPoint(BenchLocal)) < Tuning.BenchRadius;
 
-            var kb = Keyboard.current;
-            if (kb == null) return;
             if (PlayerNearHearth)
-                for (int i = 0; i < BuyKeys.Length; i++)
-                    if (kb[BuyKeys[i]].wasPressedThisFrame) Upgrades.TryBuy((UpgradeKind)i);
+                for (int i = 0; i < 4; i++)
+                    if (GameInput.BuyPressed(i)) Upgrades.TryBuy((UpgradeKind)i);
 
             var clock = DayNight.Instance;
-            if (PlayerNearBench && kb.eKey.wasPressedThisFrame && clock != null && clock.CanSleep)
+            if (PlayerNearBench && GameInput.UsePressed && clock != null && clock.CanSleep)
             {
                 player.Blink();
                 clock.SleepUntilMorning();
             }
 
-            if (PlayerNearExit && kb.eKey.wasPressedThisFrame && MetroGoal.Base != null)
+            if (PlayerNearExit && GameInput.UsePressed && MetroGoal.Base != null)
             {
                 player.Underground = false;
                 player.Teleport(MetroGoal.Base.StreetExitPoint, Quaternion.identity);

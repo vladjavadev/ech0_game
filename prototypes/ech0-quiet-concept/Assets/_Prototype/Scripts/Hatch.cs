@@ -45,8 +45,7 @@ namespace Ech0Prototype
             bool near = Vector3.Distance(player.transform.position, transform.position) < Tuning.UseRadius;
             if (near) Near = this; else if (Near == this) Near = null;
             if (!near) return;
-            var kb = Keyboard.current;
-            if (kb == null || !kb.eKey.wasPressedThisFrame) return;
+            if (!GameInput.UsePressed) return;
             if (Note.Near != null || HiddenArtifact.Near != null) return; // those take E first
             player.Teleport(_exit, _exitRotation);
             Near = null;

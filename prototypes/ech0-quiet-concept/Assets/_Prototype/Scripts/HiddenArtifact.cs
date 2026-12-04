@@ -86,8 +86,7 @@ namespace Ech0Prototype
             bool near = _shown > 0.9f && Vector3.Distance(player.transform.position, transform.position) < Tuning.UseRadius;
             if (near) Near = this; else if (Near == this) Near = null;
             if (!near) return;
-            var kb = Keyboard.current;
-            if (kb != null && kb.eKey.wasPressedThisFrame) Take(player);
+            if (GameInput.UsePressed) Take(player);
         }
 
         void Take(PlayerController player)

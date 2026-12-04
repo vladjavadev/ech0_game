@@ -15,6 +15,7 @@ namespace Ech0Prototype
         GUIStyle _big;
         Texture2D _white;
         bool _showDebug;
+        static float _sw, _sh; // the screen in HUD units (scaled up on a phone)
         static string _flash;
         static float _flashTime = -100f;
 
@@ -27,13 +28,17 @@ namespace Ech0Prototype
 
         void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame) _showDebug = !_showDebug;
+            if (GameInput.StatsPressed) _showDebug = !_showDebug;
         }
 
         void OnGUI()
         {
             var player = PlayerController.Instance;
             if (player == null) return;
+            float scale = GameInput.Touch ? Mathf.Min(Screen.width, Screen.height) / Tuning.TouchHudScaleBase : 1f;
+            _sw = Screen.width / scale;
+            _sh = Screen.height / scale;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             if (_style == null)
             {
                 _style = new GUIStyle(GUI.skin.label) { fontSize = 18 };
@@ -47,7 +52,7 @@ namespace Ech0Prototype
             if (hurt > 0f)
             {
                 GUI.color = new Color(0.8f, 0f, 0f, 0.35f * hurt);
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _white);
+                GUI.DrawTexture(new Rect(0, 0, _sw, _sh), _white);
                 GUI.color = Color.white;
             }
 
@@ -70,14 +75,14 @@ namespace Ech0Prototype
             if (!player.Finished && !player.Underground)
             {
                 if (MetroGoal.Goal != null)
-                    GUI.Label(new Rect(Screen.width - 440, 12, 420, 30), "Мета: " + Direction(player, MetroGoal.Goal), _style);
+                    GUI.Label(new Rect(_sw - 440, 12, 420, 30), "Мета: " + Direction(player, MetroGoal.Goal), _style);
                 if (MetroGoal.Base != null)
-                    GUI.Label(new Rect(Screen.width - 440, 38, 420, 30), "База: " + Direction(player, MetroGoal.Base), _style);
+                    GUI.Label(new Rect(_sw - 440, 38, 420, 30), "База: " + Direction(player, MetroGoal.Base), _style);
             }
 
             // Stairs prompts, and the upgrade menu at the Echo hearth down in the hall
             var hall = MetroHall.Instance;
-            var prompt = new Rect(0, Screen.height * 0.62f, Screen.width, 30);
+            var prompt = new Rect(0, _sh * 0.62f, _sw, 30);
             if (MetroGoal.Base != null && MetroGoal.Base.PlayerInside)
                 GUI.Label(prompt, "E — спуститися в метро", _big);
             if (hall != null && player.Underground && !player.Finished)
@@ -94,7 +99,7 @@ namespace Ech0Prototype
             if (fade > 0f)
             {
                 GUI.color = new Color(0f, 0f, 0f, fade);
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _white);
+                GUI.DrawTexture(new Rect(0, 0, _sw, _sh), _white);
                 GUI.color = Color.white;
             }
 
@@ -103,22 +108,22 @@ namespace Ech0Prototype
             if (clock != null && !player.Finished)
             {
                 string extra = clock.Night >= 0.5f ? "   кошмари сильніші, Ехо x2" : "";
-                GUI.Label(new Rect(0, 8, Screen.width, 30), $"{clock.ClockText}  ·  {clock.PhaseName}{extra}", _big);
+                GUI.Label(new Rect(0, 8, _sw, 30), $"{clock.ClockText}  ·  {clock.PhaseName}{extra}", _big);
             }
 
             // Prototype 2: invisibility tint and timer, note text, prompts, the artifact line
             if (player.Invisible)
             {
                 GUI.color = new Color(0.35f, 0.3f, 0.8f, 0.18f);
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _white);
+                GUI.DrawTexture(new Rect(0, 0, _sw, _sh), _white);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(0, Screen.height * 0.12f, Screen.width, 30),
+                GUI.Label(new Rect(0, _sh * 0.12f, _sw, 30),
                     $"невидимий: {player.InvisibleUntil - Time.time:0.0} с", _big);
             }
             if (Note.Reading != null)
             {
                 float nw = 640f, nh = 200f;
-                var r = new Rect((Screen.width - nw) / 2f, Screen.height * 0.2f, nw, nh);
+                var r = new Rect((_sw - nw) / 2f, _sh * 0.2f, nw, nh);
                 GUI.color = new Color(0.08f, 0.07f, 0.05f, 0.85f);
                 GUI.DrawTexture(r, _white);
                 GUI.color = new Color(1f, 0.95f, 0.8f);
@@ -127,15 +132,15 @@ namespace Ech0Prototype
                 GUI.color = Color.white;
             }
             else if (HiddenArtifact.Near != null)
-                GUI.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), "E — взяти прихований артефакт", _big);
+                GUI.Label(new Rect(0, _sh * 0.62f, _sw, 30), "E — взяти прихований артефакт", _big);
             else if (Note.Near != null)
-                GUI.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), "E — прочитати записку", _big);
+                GUI.Label(new Rect(0, _sh * 0.62f, _sw, 30), "E — прочитати записку", _big);
             else if (Hatch.Near != null)
-                GUI.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), "E — " + Hatch.Near.Label, _big);
+                GUI.Label(new Rect(0, _sh * 0.62f, _sw, 30), "E — " + Hatch.Near.Label, _big);
             if (Time.time - _flashTime < 5f && _flash != null)
             {
                 GUI.color = new Color(0.8f, 0.65f, 1f, Mathf.Clamp01(5f - (Time.time - _flashTime)));
-                GUI.Label(new Rect(0, Screen.height * 0.3f, Screen.width, 40), _flash, _big);
+                GUI.Label(new Rect(0, _sh * 0.3f, _sw, 40), _flash, _big);
                 GUI.color = Color.white;
             }
 
@@ -145,7 +150,7 @@ namespace Ech0Prototype
             {
                 // The field: a faint circle; the ring you steer; the light that runs away from it.
                 float field = Tuning.CrackFieldPixels;
-                Vector2 c = new Vector2(Screen.width / 2f, Screen.height / 2f);
+                Vector2 c = new Vector2(_sw / 2f, _sh / 2f);
                 GUI.color = new Color(1f, 0.85f, 0.3f, 0.15f);
                 DrawRing(c, field, 2f, 48);
                 Vector2 ring = c + new Vector2(crack.Ring.x, -crack.Ring.y) * field;
@@ -165,7 +170,7 @@ namespace Ech0Prototype
                 GUI.color = new Color(1f, 1f, 0.85f, 1f);
                 GUI.DrawTexture(new Rect(dot.x - 6, dot.y - 6, 12, 12), _white);
 
-                float w = 300f, x = (Screen.width - w) / 2f, y = c.y + field + 20f;
+                float w = 300f, x = (_sw - w) / 2f, y = c.y + field + 20f;
                 GUI.color = new Color(0f, 0f, 0f, 0.6f);
                 GUI.DrawTexture(new Rect(x, y, w, 8), _white);
                 GUI.DrawTexture(new Rect(x, y + 14, w, 6), _white);
@@ -174,17 +179,17 @@ namespace Ech0Prototype
                 GUI.color = new Color(0.9f, 0.2f, 0.1f);
                 GUI.DrawTexture(new Rect(x, y + 14, w * Mathf.Clamp01(crack.Strain), 6), _white);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(0, y + 24, Screen.width, 30),
-                    crack.OnTarget ? "тримай світло в кільці… не рухайся, не шуми" : "мишею наведи кільце на світло", _big);
+                GUI.Label(new Rect(0, y + 24, _sw, 30),
+                    crack.OnTarget ? "тримай світло в кільці… не рухайся, не шуми" : (GameInput.Touch ? "правим пальцем наведи кільце на світло" : "мишею наведи кільце на світло"), _big);
             }
             else if (YellowCrack.Near != null)
             {
-                GUI.Label(new Rect(0, Screen.height * 0.62f, Screen.width, 30), "Утримуй E — закрий розкол у тиші", _big);
+                GUI.Label(new Rect(0, _sh * 0.62f, _sw, 30), "Утримуй E — закрий розкол у тиші", _big);
             }
             if (Time.time - YellowCrack.LastMessageTime < 8f && YellowCrack.LastMessage != null)
             {
                 GUI.color = new Color(1f, 0.85f, 0.35f, Mathf.Clamp01(8f - (Time.time - YellowCrack.LastMessageTime)));
-                GUI.Label(new Rect(0, Screen.height * 0.25f, Screen.width, 40), YellowCrack.LastMessage, _big);
+                GUI.Label(new Rect(0, _sh * 0.25f, _sw, 40), YellowCrack.LastMessage, _big);
                 GUI.color = Color.white;
             }
 
@@ -192,8 +197,8 @@ namespace Ech0Prototype
             var boss = Creature.ActiveBoss;
             if (boss != null && !player.Finished && !player.Underground)
             {
-                float w = 420f, x = (Screen.width - w) / 2f;
-                GUI.Label(new Rect(0, 38, Screen.width, 28), "Вартовий вихору", _big);
+                float w = 420f, x = (_sw - w) / 2f;
+                GUI.Label(new Rect(0, 38, _sw, 28), "Вартовий вихору", _big);
                 GUI.color = new Color(0f, 0f, 0f, 0.6f);
                 GUI.DrawTexture(new Rect(x, 68, w, 10), _white);
                 GUI.color = new Color(1f, 0.4f, 0.1f);
@@ -203,14 +208,14 @@ namespace Ech0Prototype
 
             // Crosshair (hidden while the crack's ring takes its place)
             GUI.color = new Color(1f, 0.8f, 0.4f, crack != null ? 0f : 0.8f);
-            GUI.DrawTexture(new Rect(Screen.width / 2f - 2, Screen.height / 2f - 2, 4, 4), _white);
+            GUI.DrawTexture(new Rect(_sw / 2f - 2, _sh / 2f - 2, 4, 4), _white);
             GUI.color = Color.white;
 
             // Weak-spot hit marker: four white ticks around the crosshair for a moment
             float crit = 1f - (Time.time - Creature.LastCritTime) / 0.35f;
             if (crit > 0f)
             {
-                float cx = Screen.width / 2f, cy = Screen.height / 2f, gap = 10f, len = 10f;
+                float cx = _sw / 2f, cy = _sh / 2f, gap = 10f, len = 10f;
                 GUI.color = new Color(1f, 1f, 1f, crit);
                 GUI.DrawTexture(new Rect(cx - gap - len, cy - 1, len, 3), _white);
                 GUI.DrawTexture(new Rect(cx + gap, cy - 1, len, 3), _white);
@@ -220,9 +225,15 @@ namespace Ech0Prototype
                 GUI.color = Color.white;
             }
 
-            if (Stats.Elapsed < HintSeconds && !player.Finished)
+            if (Stats.Elapsed < HintSeconds && !player.Finished && GameInput.Touch)
             {
-                GUI.Label(new Rect(16, Screen.height - 70, 1000, 60),
+                GUI.Label(new Rect(16, _sh - 70, 1000, 60),
+                    "Ліворуч — джойстик (тихо), праворуч — огляд. «біг» — гучно, «Сфера» — гучно, кличе блукачів. E — записки, люки, артефакти.\nДійди до станції «Кінцева». Утримуй E біля розколу й наводь кільце правим пальцем.",
+                    _style);
+            }
+            else if (Stats.Elapsed < HintSeconds && !player.Finished)
+            {
+                GUI.Label(new Rect(16, _sh - 70, 1000, 60),
                     "WASD — рух (тихо)   Пробіл — стрибок   Shift — біг (гучно)   ЛКМ — Сфера (гучно, кличе блукачів)   E — записки, люки, артефакти\nДійди до станції «Кінцева» в далекому кутку. Ехо з істот неси в метро (E на сходах) і прокачуйся біля вогнища.   Esc — звільнити мишу",
                     _style);
             }
@@ -233,10 +244,10 @@ namespace Ech0Prototype
             if (player.Finished)
             {
                 GUI.color = new Color(0f, 0f, 0f, 0.75f);
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), _white);
+                GUI.DrawTexture(new Rect(0, 0, _sw, _sh), _white);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(0, 0, Screen.width, Screen.height),
-                    "Ти дійшов до станції «Кінцева».\n\n" + Stats.Summary() + "\n\nR — ще раз", _big);
+                GUI.Label(new Rect(0, 0, _sw, _sh),
+                    "Ти дійшов до станції «Кінцева».\n\n" + Stats.Summary() + (GameInput.Touch ? "" : "\n\nR — ще раз"), _big);
             }
         }
 
@@ -264,11 +275,11 @@ namespace Ech0Prototype
         void DrawUpgradeMenu()
         {
             float w = 700f, h = 190f;
-            var rect = new Rect((Screen.width - w) / 2f, Screen.height * 0.58f, w, h);
+            var rect = new Rect((_sw - w) / 2f, _sh * 0.58f, w, h);
             GUI.color = new Color(0f, 0f, 0f, 0.7f);
             GUI.DrawTexture(rect, _white);
             GUI.color = Color.white;
-            string text = $"Вогнище Ехо. Ехо: {Upgrades.Echo}. Клавіші 1-4 — прокачати:\n";
+            string text = $"Вогнище Ехо. Ехо: {Upgrades.Echo}. {(GameInput.Touch ? "Кнопки" : "Клавіші")} 1-4 — прокачати:\n";
             for (int i = 0; i < 4; i++)
             {
                 var kind = (UpgradeKind)i;

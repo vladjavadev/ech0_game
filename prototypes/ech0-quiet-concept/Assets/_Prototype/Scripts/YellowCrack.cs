@@ -179,8 +179,7 @@ namespace Ech0Prototype
             bool near = !player.Underground && !player.Finished && flat.magnitude < Tuning.CrackUseRadius;
             if (near) Near = this; else if (Near == this) Near = null;
 
-            var kb = Keyboard.current;
-            bool holding = near && _cooldown <= 0f && kb != null && kb.eKey.isPressed;
+            bool holding = near && _cooldown <= 0f && GameInput.UseHeld;
             if (holding) Active = this; else if (Active == this) Active = null;
             if (!holding)
             {
@@ -201,9 +200,7 @@ namespace Ech0Prototype
             _holdTime += Time.deltaTime;
 
             // The mouse moves the ring (looking is frozen while you hold the crack).
-            var mouse = Mouse.current;
-            if (mouse != null)
-                Ring += mouse.delta.ReadValue() * Tuning.CrackRingMouseSpeed;
+            Ring += GameInput.CrackRingDelta;
             if (Ring.magnitude > 1f) Ring = Ring.normalized;
 
             // The light follows its own looping path, faster as the seam closes.

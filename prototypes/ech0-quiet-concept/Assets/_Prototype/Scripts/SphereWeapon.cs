@@ -36,10 +36,9 @@ namespace Ech0Prototype
             _pulse = Mathf.MoveTowards(_pulse, 0f, Time.deltaTime * 4f);
             _hand.localScale = Vector3.one * (0.16f + 0.06f * _pulse + 0.01f * Mathf.Sin(Time.time * 3f));
 
-            var mouse = Mouse.current;
-            if (mouse == null || _player.Finished) return;
-            if (Cursor.lockState != CursorLockMode.Locked || _player.LockFrame == Time.frameCount) return;
-            if (!mouse.leftButton.wasPressedThisFrame) return;
+            if (_player.Finished) return;
+            if (!GameInput.Looking || _player.LockFrame == Time.frameCount) return;
+            if (!GameInput.FirePressed) return;
             if (_cooldown > 0f || Charges < 1f) return;
 
             Fire();

@@ -1,0 +1,62 @@
+# Android build of the active Unity prototype, to install on a phone.
+# Runs when started by hand (Actions > Android build > Run workflow) or when this file changes.
+# The .apk comes out as a downloadable artifact: Actions > the run > Artifacts > ech0-quiet-android.
+# It is signed with Unity's debug key, so the phone asks to allow installs from this source.
+#
+# Uses the same secrets as unity-compile-check.yml: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD.
+
+name: Android build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/android-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Build APK (ech0-quiet-concept)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PROJECT_PATH: prototypes/ech0-quiet-concept
+    steps:
+      # The Android editor image and an IL2CPP build need more disk than the runner has free.
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          tool-cache: false
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PROJECT_PATH }}/Library
+          key: Library-ech0-quiet-android-${{ hashFiles('prototypes/ech0-quiet-concept/Packages/packages-lock.json', 'prototypes/ech0-quiet-concept/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: |
+            Library-ech0-quiet-android-
+
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: ${{ env.PROJECT_PATH }}
+          targetPlatform: Android
+          # Unity 6.3 editor images exist only in GameCI image version 4 (the action defaults to 3).
+          customImage: unityci/editor:ubuntu-6000.3.29f1-android-4
+          androidExportType: androidPackage
+          buildName: ech0-quiet
+          versioning: None
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ech0-quiet-android
+          path: build/Android

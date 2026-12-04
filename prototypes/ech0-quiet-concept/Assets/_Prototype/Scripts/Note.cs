@@ -65,8 +65,7 @@ namespace Ech0Prototype
                 return;
             }
 
-            var kb = Keyboard.current;
-            if (kb == null || !kb.eKey.wasPressedThisFrame) return;
+            if (!GameInput.UsePressed) return;
             if (Reading == this) { Reading = null; return; }
             Reading = this;
             if (!_read)

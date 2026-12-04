@@ -27,6 +27,11 @@ Controls: WASD walk (quiet), **Space jump**, Shift sprint (loud), LMB Sphere (lo
 take artifacts / use hatches / metro stairs, hold E at a yellow crack, **Q invisibility** (after the
 artifact), 1-4 upgrades at the hearth, F1 the counters, Esc free the mouse.
 
+On an Android phone (landscape) the controls are on screen: a thumb on the left half walks (joystick),
+one on the right turns the camera; buttons Sphere, jump, sprint (toggle), E (left side, hold at a crack
+and steer the ring with the right thumb), Q, F1, 1-4 at the hearth. The APK comes from the GitHub Actions
+workflow "Android build" (`GameInput.cs`, `TouchControls.cs`).
+
 Every event goes to the Console (`[ECH0 12.3s] ...`); F1 shows the hypothesis summary and its verdict line.
 
 ## What is new

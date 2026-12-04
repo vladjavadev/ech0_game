@@ -47,6 +47,7 @@ namespace Ech0Prototype
             BuildCracks();
             new GameObject("Roamers").AddComponent<RoamerSpawner>();
             new GameObject("HUD").AddComponent<PrototypeHud>();
+            TouchControls.CreateIfTouch(); // a phone: on-screen joystick and buttons
         }
 
         /// <summary>

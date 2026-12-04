@@ -61,8 +61,7 @@ namespace Ech0Prototype
                 return;
             }
 
-            var kb = Keyboard.current;
-            if (kb != null && kb.eKey.wasPressedThisFrame && MetroHall.Instance != null)
+            if (GameInput.UsePressed && MetroHall.Instance != null)
             {
                 player.Underground = true;
                 player.Teleport(MetroHall.Instance.ArrivePoint, MetroHall.Instance.ArriveRotation);
