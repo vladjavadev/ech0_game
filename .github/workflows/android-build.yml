@@ -81,10 +81,13 @@ jobs:
           androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
           androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
 
+      # Only the .apk, kept 3 days: the release keeps it for good, and the free plan's
+      # 500 MB of Actions storage would fill with the whole build folder (118 MB a run, 90 days).
       - uses: actions/upload-artifact@v4
         with:
           name: ech0-quiet-android
-          path: build/Android
+          path: build/Android/*.apk
+          retention-days: 3
 
       # The release Obtainium reads: one per build, the .apk attached.
       - uses: softprops/action-gh-release@v2

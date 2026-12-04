@@ -59,3 +59,4 @@ jobs:
         with:
           name: Test results
           path: ${{ steps.tests.outputs.artifactsPath }}
+          retention-days: 3
