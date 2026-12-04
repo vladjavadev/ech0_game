@@ -1,9 +1,12 @@
 # Android build of the active Unity prototype, to install on a phone.
 # Runs when started by hand (Actions > Android build > Run workflow) or when this file changes.
-# The .apk comes out as a downloadable artifact: Actions > the run > Artifacts > ech0-quiet-android.
-# It is signed with Unity's debug key, so the phone asks to allow installs from this source.
+# The .apk comes out as a downloadable artifact (Actions > the run > Artifacts > ech0-quiet-android)
+# and as a GitHub Release (tag build-<run number>), which Obtainium on the phone watches for updates.
+# It is signed with the project's own key, the same on every build, so a new build installs over the
+# old one. Version: 0.2.<run number>, versionCode <run number>.
 #
-# Uses the same secrets as unity-compile-check.yml: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD.
+# Secrets: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD (as unity-compile-check.yml), plus the signing
+# key: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEYALIAS_NAME, ANDROID_KEYALIAS_PASS.
 
 name: Android build
 
@@ -14,7 +17,7 @@ on:
       - '.github/workflows/android-build.yml'
 
 permissions:
-  contents: read
+  contents: write # to publish the release
 
 jobs:
   android:
@@ -25,6 +28,20 @@ jobs:
       PROJECT_PATH: prototypes/ech0-quiet-concept
     steps:
       # The Android editor image and an IL2CPP build need more disk than the runner has free.
+      # Without the fixed key every build is signed differently and cannot update the installed game.
+      - name: Check the signing key secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ALIAS: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          ALIAS_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+        run: |
+          missing=0
+          for v in KEYSTORE KEYSTORE_PASS ALIAS ALIAS_PASS; do
+            if [ -z "${!v}" ]; then echo "::error::Signing secret for $v is missing"; missing=1; fi
+          done
+          exit $missing
+
       - uses: jlumbroso/free-disk-space@v1.3.1
         with:
           android: true
@@ -54,9 +71,26 @@ jobs:
           customImage: unityci/editor:ubuntu-6000.3.29f1-android-4
           androidExportType: androidPackage
           buildName: ech0-quiet
-          versioning: None
+          versioning: Custom
+          version: 0.2.${{ github.run_number }}
+          androidVersionCode: ${{ github.run_number }}
+          androidKeystoreName: ech0.keystore
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: ech0-quiet-android
           path: build/Android
+
+      # The release Obtainium reads: one per build, the .apk attached.
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: ECH0 prototype 2, build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body: Android build of prototypes/ech0-quiet-concept from ${{ github.sha }}.
+          files: build/Android/*.apk
+          fail_on_unmatched_files: true
