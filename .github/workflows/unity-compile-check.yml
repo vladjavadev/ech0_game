@@ -50,6 +50,8 @@ jobs:
         with:
           projectPath: ${{ env.PROJECT_PATH }}
           testMode: EditMode
+          # Unity 6.3 editor images exist only in GameCI image version 4 (the action defaults to 3).
+          customImage: unityci/editor:ubuntu-6000.3.29f1-linux-il2cpp-4
           githubToken: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/upload-artifact@v4
