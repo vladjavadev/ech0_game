@@ -13,6 +13,7 @@ name: Unity compile check
 
 on:
   push:
+    branches: [main] # work branches carry the same commits: checking them too doubles the minutes
     paths:
       - 'prototypes/ech0-quiet-concept/**'
       - '.github/workflows/unity-compile-check.yml'
