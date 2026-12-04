@@ -248,6 +248,7 @@ namespace Ech0Prototype
             Upgrades.Reset();
             var weapon = GetComponent<SphereWeapon>();
             if (weapon != null) weapon.ResetCharges();
+            AmmoDrop.ResetDeck();
             SetInvisible(false);
             InvisibilitySeconds = 0f;
             if (DayNight.Instance != null) DayNight.Instance.ResetClock();

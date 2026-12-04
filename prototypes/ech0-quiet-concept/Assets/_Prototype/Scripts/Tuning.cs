@@ -290,6 +290,18 @@ namespace Ech0Prototype
         public const float RouteRoofHeight = 6f;          // the buildings of the roof route
         public const float CrateStep = 1.2f;              // crate stairs up to the roof route
 
+        // Sphere charges left by creatures (AmmoDrop): a little less than the hits each kind takes
+        public const int LungerAmmo = 1;                  // 2 hits
+        public const int StalkerAmmo = 2;                 // 3 hits
+        public const int CirclerAmmo = 2;                 // 3 hits
+        public const int CrawlerAmmo = 4;                 // 6 hits
+        public const int BossAmmo = 6;                    // always dropped
+        public const int AmmoDropDeckSize = 5;            // pseudo-random: a shuffled deck of this many kills...
+        public const int AmmoDropDeckHits = 3;            // ...of which this many drop (60%)...
+        public const int AmmoDropMaxMisses = 2;           // ...and never more than this many misses in a row
+        public const float AmmoDropLifetime = 30f;        // seconds before the charges fade (they blink for the last 5)
+        public const float AmmoPickupRadius = 1.6f;
+
         // Glass caches: the only sphere charges on the streets (charges no longer recharge by themselves)
         public const int CacheCount = 10;
         public const float CacheStartClearance = 15f;     // no cache this close to the start

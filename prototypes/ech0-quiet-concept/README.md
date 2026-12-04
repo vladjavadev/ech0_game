@@ -79,6 +79,10 @@ Every event goes to the Console (`[ECH0 12.3s] ...`); F1 shows the hypothesis su
 - **Slower Stalker, shorter Lunger leap** (2026-12-04): Stalker speed 4.4 (was 5.2; when you
   sprint about 6.3, so running gets away), stops 2.0 m away, strikes from 2.3 m. Lunger leap about
   5.6 m (was 8.3), winds up from 6.5 m (was 9).
+- **Charges from creatures** (2026-12-04): a shattered creature may leave sphere charges, a
+  little less than the hits it takes (Lunger 1, Stalker 2, Circler 2, Crawler 4, boss 6 always).
+  Pseudo-random: a shuffled deck of 5 kills with 3 drops (60%) and never more than 2 misses in a
+  row. Three pale-gold motes beside the Echo; walk into them; they fade after 30 s.
 - **Counters** (F1): notes, interiors, roof reached, tunnel trips, artifacts, invisibility uses,
   shots, sprint bursts, roamers called, shadows passed quietly, and a verdict line.
 

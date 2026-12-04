@@ -777,9 +777,26 @@ namespace Ech0Prototype
                 EchoOrb.Spawn(center, DayNight.EchoPerKill);
                 EchoPillar.OnKill(center); // a column of light: shadows nearby are drawn to it
             }
+            // Sphere charges, a little beside the Echo: the boss always, the others pseudo-randomly.
+            if (_kind == CreatureKind.Boss || AmmoDrop.Draw())
+                AmmoDrop.Spawn(center + transform.right * 0.9f, AmmoFor(_kind));
             Stats.CreaturesKilled++;
             Stats.Log($"Істота розбита ({_kind}) — лишилося Ехо");
             Destroy(gameObject);
+        }
+
+        /// <summary>Charges a kill may leave: a little less than the hits it takes, so a careful hunter
+        /// (weak-spot hits) comes out ahead and a sloppy one does not.</summary>
+        static int AmmoFor(CreatureKind kind)
+        {
+            switch (kind)
+            {
+                case CreatureKind.Lunger: return Tuning.LungerAmmo;
+                case CreatureKind.Circler: return Tuning.CirclerAmmo;
+                case CreatureKind.Crawler: return Tuning.CrawlerAmmo;
+                case CreatureKind.Boss: return Tuning.BossAmmo;
+                default: return Tuning.StalkerAmmo;
+            }
         }
     }
 }
