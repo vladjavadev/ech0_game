@@ -15,9 +15,10 @@ namespace Ech0Prototype
     /// free for that thumb; round buttons sit on an arc around it: sprint (a toggle that switches
     /// off when you stop walking), the Sphere, E, jump; the two end ones sit a little closer to the corner, and Q outside the arc. E moves to the left at
     /// a yellow crack, so the left thumb holds it while the right one steers the ring. Also the
-    /// counters, the settings menu, restart, and upgrades 1-4 at the hearth. The arc's radius, the
-    /// button size and darkness and a left-handed mirror come from <see cref="GameSettings"/>; while
-    /// that menu is open, touches go to it instead.
+    /// counters, the settings menu, restart, and upgrades 1-4 at the hearth. Where each button sits
+    /// and its size come from <see cref="ButtonLayout"/> (the player can drag them in the
+    /// <see cref="LayoutEditor"/>); their darkness from <see cref="GameSettings"/>. While the menu or
+    /// the editor is open, touches go to them instead.
     /// Runs before every other script, so their reads see this frame's touches.
     /// </summary>
     [DefaultExecutionOrder(-1000)]
@@ -31,6 +32,12 @@ namespace Ech0Prototype
         public static Vector2 Move { get; private set; }
         /// <summary>This frame's drag of the look thumb, in pixels, y up.</summary>
         public static Vector2 LookPixels { get; private set; }
+        /// <summary>While the settings menu or the layout editor is open: the first finger, GUI space.</summary>
+        public static Vector2 MenuPointer { get; private set; }
+        /// <summary>That finger touched down this frame.</summary>
+        public static bool MenuPointerBegan { get; private set; }
+        /// <summary>That finger is still down.</summary>
+        public static bool MenuPointerHeld { get; private set; }
         /// <summary>The sprint toggle is on.</summary>
         public static bool SprintOn { get; private set; }
 
@@ -70,21 +77,13 @@ namespace Ech0Prototype
             bool playing = player != null && !finished;
             switch (b)
             {
-                case Button.Jump: r = OnArc(82f, GameSettings.ArcRadius * Tuning.TouchArcEndFactor, Tuning.TouchArcButton); return playing;
-                case Button.Fire: r = OnArc(34f, GameSettings.ArcRadius, Tuning.TouchFireButton); return playing;
-                case Button.Use:
-                    if (_useLeft)
-                    {
-                        float s = 140f * u * GameSettings.ButtonScale;
-                        r = new Rect(40 * u, h - 470 * u, s, s);
-                        if (GameSettings.LeftHanded) r.x = w - r.x - r.width;
-                    }
-                    else r = OnArc(58f, GameSettings.ArcRadius, Tuning.TouchArcButton);
-                    return playing;
-                case Button.Sprint: r = OnArc(9f, GameSettings.ArcRadius * Tuning.TouchArcEndFactor, Tuning.TouchArcButton); return playing;
-                case Button.Invisibility: r = OnArc(46f, GameSettings.ArcRadius + Tuning.TouchQGap, Tuning.TouchArcButton - 10f); return playing && player.InvisibilityCharges > 0;
-                case Button.Stats: r = new Rect(w - 150 * u, 100 * u, 130 * u, 70 * u); return player != null;
-                case Button.Settings: r = new Rect(w - 300 * u, 100 * u, 130 * u, 70 * u); return player != null;
+                case Button.Jump: r = ButtonLayout.RectOf(ButtonLayout.Slot.Jump); return playing;
+                case Button.Fire: r = ButtonLayout.RectOf(ButtonLayout.Slot.Fire); return playing;
+                case Button.Use: r = ButtonLayout.RectOf(_useLeft ? ButtonLayout.Slot.UseCrack : ButtonLayout.Slot.Use); return playing;
+                case Button.Sprint: r = ButtonLayout.RectOf(ButtonLayout.Slot.Sprint); return playing;
+                case Button.Invisibility: r = ButtonLayout.RectOf(ButtonLayout.Slot.Invisibility); return playing && player.InvisibilityCharges > 0;
+                case Button.Stats: r = ButtonLayout.RectOf(ButtonLayout.Slot.Stats); return player != null;
+                case Button.Settings: r = ButtonLayout.RectOf(ButtonLayout.Slot.Settings); return player != null;
                 case Button.Restart: r = new Rect(w / 2f - 120 * u, h - 140 * u, 240 * u, 100 * u); return finished;
                 default:
                     int i = b - Button.Buy1;
@@ -92,19 +91,6 @@ namespace Ech0Prototype
                     var hall = MetroHall.Instance;
                     return playing && player.Underground && hall != null && hall.PlayerNearHearth;
             }
-        }
-
-        /// <summary>A round button of the given size (720p pixels, times the size setting) at an angle on
-        /// an arc around the free bottom corner (right, or left when left-handed): 0 degrees is along the
-        /// bottom edge, 90 straight up the side edge.</summary>
-        static Rect OnArc(float degrees, float radius, float size)
-        {
-            float u = Unit, w = Screen.width, h = Screen.height, s = size * u * GameSettings.ButtonScale, m = 10f * u;
-            float a = degrees * Mathf.Deg2Rad;
-            float cx = Mathf.Min(w - radius * u * Mathf.Cos(a), w - s / 2f - m);
-            float cy = Mathf.Min(h - radius * u * Mathf.Sin(a), h - s / 2f - m);
-            if (GameSettings.LeftHanded) cx = w - cx;
-            return new Rect(cx - s / 2f, cy - s / 2f, s, s);
         }
 
         /// <summary>Puts E on the left at a yellow crack; it stays where it is while held.</summary>
@@ -119,7 +105,8 @@ namespace Ech0Prototype
 
         static bool IsRound(Button b) => b == Button.Fire || b == Button.Jump || b == Button.Sprint || b == Button.Use || b == Button.Invisibility;
 
-        static Texture2D Circle()
+        /// <summary>A soft white disc, for round buttons.</summary>
+        public static Texture2D Circle()
         {
             if (_circle != null) return _circle;
             const int n = 128;
@@ -157,6 +144,8 @@ namespace Ech0Prototype
         {
             for (int i = 0; i < ButtonCount; i++) _pressed[i] = _held[i] = false;
             LookPixels = Vector2.zero;
+            MenuPointerBegan = MenuPointerHeld = false;
+            bool menuPointerTaken = false;
             _stickActive = false;
             _seen.Clear();
 
@@ -172,12 +161,22 @@ namespace Ech0Prototype
                     if (!_fingers.TryGetValue(id, out var f))
                     {
                         f = new Finger { Role = RoleFor(pos), Start = pos, Last = pos };
-                        if (f.Role == RoleMenu) GameSettings.AddTap(new Vector2(pos.x, Screen.height - pos.y));
+                        if (f.Role == RoleMenu)
+                        {
+                            GameSettings.AddTap(new Vector2(pos.x, Screen.height - pos.y));
+                            if (!menuPointerTaken) MenuPointerBegan = true;
+                        }
                         if (f.Role >= 0)
                         {
                             _pressed[f.Role] = true;
                             if (f.Role == (int)Button.Sprint) SprintOn = !SprintOn;
                         }
+                    }
+                    if (f.Role == RoleMenu && !menuPointerTaken)
+                    {
+                        menuPointerTaken = true;
+                        MenuPointerHeld = true;
+                        MenuPointer = new Vector2(pos.x, Screen.height - pos.y);
                     }
                     if (f.Role >= 0) _held[f.Role] = true;
                     else if (f.Role == RoleLook) LookPixels += pos - f.Last;
@@ -213,11 +212,12 @@ namespace Ech0Prototype
         static int RoleFor(Vector2 pos)
         {
             Vector2 gui = new Vector2(pos.x, Screen.height - pos.y);
+            if (LayoutEditor.Active) return RoleMenu;
             if (GameSettings.Open)
                 return Layout(Button.Settings, out Rect menu) && Grow(menu).Contains(gui) ? (int)Button.Settings : RoleMenu;
             for (int i = 0; i < ButtonCount; i++)
                 if (Layout((Button)i, out Rect r) && Grow(r).Contains(gui)) return i;
-            bool stickSide = GameSettings.LeftHanded ? pos.x > Screen.width * 0.55f : pos.x < Screen.width * 0.45f;
+            bool stickSide = ButtonLayout.StickOnRight ? pos.x > Screen.width * 0.55f : pos.x < Screen.width * 0.45f;
             return stickSide ? RoleJoystick : RoleLook;
         }
 

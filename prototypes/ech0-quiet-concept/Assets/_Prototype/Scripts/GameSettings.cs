@@ -10,13 +10,13 @@ namespace Ech0Prototype
 {
     /// <summary>
     /// Player settings and their menu (the "Меню" button on a phone, F2 on a computer). The game is
-    /// paused while it is open. Values are kept in PlayerPrefs, so they survive an app update.
+    /// paused while it is open. On a phone it also opens the <see cref="LayoutEditor"/>. Values are kept in PlayerPrefs, so they survive an app update.
     /// The menu draws and hit-tests its own big − / + buttons instead of IMGUI sliders, which are
     /// too small for a thumb.
     /// </summary>
     public class GameSettings : MonoBehaviour
     {
-        enum Row { TouchLook, MouseLook, InvertY, ArcRadius, ButtonScale, ButtonAlpha, LeftHanded }
+        enum Row { TouchLook, MouseLook, InvertY, ButtonAlpha, EditLayout }
 
         /// <summary>The menu is open: the game is paused and gameplay input is ignored.</summary>
         public static bool Open { get; private set; }
@@ -24,13 +24,8 @@ namespace Ech0Prototype
         public static float TouchLook { get; private set; } = 1f;
         public static float MouseLook { get; private set; } = 1f;
         public static bool InvertY { get; private set; }
-        /// <summary>The arc of phone buttons: its radius around the free corner, 720p pixels.</summary>
-        public static float ArcRadius { get; private set; } = Tuning.TouchArcRadius;
-        public static float ButtonScale { get; private set; } = 1f;
         /// <summary>How dark the phone buttons are (their background alpha).</summary>
         public static float ButtonAlpha { get; private set; } = Tuning.TouchButtonAlpha;
-        /// <summary>Left-handed: the button arc in the bottom-left corner, the joystick on the right.</summary>
-        public static bool LeftHanded { get; private set; }
 
         static bool _loaded;
         static readonly List<Vector2> Taps = new List<Vector2>(); // GUI space, this frame
@@ -41,7 +36,9 @@ namespace Ech0Prototype
         public static void Create()
         {
             Load();
-            new GameObject("Settings menu").AddComponent<GameSettings>();
+            var go = new GameObject("Settings menu");
+            go.AddComponent<GameSettings>();
+            go.AddComponent<LayoutEditor>();
         }
 
         /// <summary>A tap or click at a GUI-space point (origin top-left) while the menu is open.</summary>
@@ -54,10 +51,7 @@ namespace Ech0Prototype
             TouchLook = PlayerPrefs.GetFloat("ech0.touchLook", 1f);
             MouseLook = PlayerPrefs.GetFloat("ech0.mouseLook", 1f);
             InvertY = PlayerPrefs.GetInt("ech0.invertY", 0) == 1;
-            ArcRadius = Mathf.Clamp(PlayerPrefs.GetFloat("ech0.arcRadius", Tuning.TouchArcRadius), 420f, 640f); // older builds allowed less
-            ButtonScale = PlayerPrefs.GetFloat("ech0.buttonScale", 1f);
             ButtonAlpha = PlayerPrefs.GetFloat("ech0.buttonAlpha", Tuning.TouchButtonAlpha);
-            LeftHanded = PlayerPrefs.GetInt("ech0.leftHanded", 0) == 1;
         }
 
         static void Save()
@@ -65,10 +59,7 @@ namespace Ech0Prototype
             PlayerPrefs.SetFloat("ech0.touchLook", TouchLook);
             PlayerPrefs.SetFloat("ech0.mouseLook", MouseLook);
             PlayerPrefs.SetInt("ech0.invertY", InvertY ? 1 : 0);
-            PlayerPrefs.SetFloat("ech0.arcRadius", ArcRadius);
-            PlayerPrefs.SetFloat("ech0.buttonScale", ButtonScale);
             PlayerPrefs.SetFloat("ech0.buttonAlpha", ButtonAlpha);
-            PlayerPrefs.SetInt("ech0.leftHanded", LeftHanded ? 1 : 0);
             PlayerPrefs.Save();
         }
 
@@ -76,10 +67,9 @@ namespace Ech0Prototype
         {
             TouchLook = MouseLook = 1f;
             InvertY = false;
-            ArcRadius = Tuning.TouchArcRadius;
-            ButtonScale = 1f;
             ButtonAlpha = Tuning.TouchButtonAlpha;
-            LeftHanded = false;
+            ButtonLayout.ResetAll();
+            ButtonLayout.Save();
             Save();
         }
 
@@ -102,10 +92,8 @@ namespace Ech0Prototype
             {
                 yield return Row.TouchLook;
                 yield return Row.InvertY;
-                yield return Row.ArcRadius;
-                yield return Row.ButtonScale;
                 yield return Row.ButtonAlpha;
-                yield return Row.LeftHanded;
+                yield return Row.EditLayout;
             }
             else
             {
@@ -121,10 +109,8 @@ namespace Ech0Prototype
                 case Row.TouchLook: return "Чутливість камери";
                 case Row.MouseLook: return "Чутливість миші";
                 case Row.InvertY: return "Інвертувати вертикаль";
-                case Row.ArcRadius: return "Вільне коло для камери";
-                case Row.ButtonScale: return "Розмір кнопок";
                 case Row.ButtonAlpha: return "Темність кнопок";
-                default: return "Режим для лівші";
+                default: return "Розставити кнопки";
             }
         }
 
@@ -135,10 +121,8 @@ namespace Ech0Prototype
                 case Row.TouchLook: return $"{TouchLook:0.0}×";
                 case Row.MouseLook: return $"{MouseLook:0.0}×";
                 case Row.InvertY: return InvertY ? "так" : "ні";
-                case Row.ArcRadius: return $"{ArcRadius:0}";
-                case Row.ButtonScale: return $"{ButtonScale:0.0}×";
                 case Row.ButtonAlpha: return $"{ButtonAlpha * 100f:0}%";
-                default: return LeftHanded ? "так" : "ні";
+                default: return "";
             }
         }
 
@@ -149,10 +133,8 @@ namespace Ech0Prototype
                 case Row.TouchLook: TouchLook = Mathf.Clamp(Mathf.Round((TouchLook + 0.1f * dir) * 10f) / 10f, 0.3f, 3f); break;
                 case Row.MouseLook: MouseLook = Mathf.Clamp(Mathf.Round((MouseLook + 0.1f * dir) * 10f) / 10f, 0.3f, 3f); break;
                 case Row.InvertY: InvertY = !InvertY; break;
-                case Row.ArcRadius: ArcRadius = Mathf.Clamp(ArcRadius + 20f * dir, 420f, 640f); break;
-                case Row.ButtonScale: ButtonScale = Mathf.Clamp(Mathf.Round((ButtonScale + 0.1f * dir) * 10f) / 10f, 0.7f, 1.5f); break;
                 case Row.ButtonAlpha: ButtonAlpha = Mathf.Clamp(Mathf.Round((ButtonAlpha + 0.1f * dir) * 10f) / 10f, 0.1f, 0.9f); break;
-                default: LeftHanded = !LeftHanded; break;
+                default: break;
             }
         }
 
@@ -174,6 +156,7 @@ namespace Ech0Prototype
 
         void Update()
         {
+            if (LayoutEditor.Active || LayoutEditor.ClosedFrame == Time.frameCount) { Taps.Clear(); if (Time.timeScale != 0f) Time.timeScale = 0f; return; }
             if (GameInput.SettingsPressed) { SetOpen(!Open); Taps.Clear(); return; }
             if (!Open) { Taps.Clear(); return; }
             if (GameInput.EscapePressed) { SetOpen(false); Taps.Clear(); return; }
@@ -195,7 +178,12 @@ namespace Ech0Prototype
                 for (int i = 0; i < rows.Count; i++)
                 {
                     Rect row = RowRect(panel, i);
-                    bool toggle = rows[i] == Row.InvertY || rows[i] == Row.LeftHanded;
+                    if (rows[i] == Row.EditLayout)
+                    {
+                        if (row.Contains(tap)) LayoutEditor.Open();
+                        continue;
+                    }
+                    bool toggle = rows[i] == Row.InvertY;
                     if (Minus(row).Contains(tap) || (toggle && ValueRect(row).Contains(tap))) Step(rows[i], -1);
                     else if (Plus(row).Contains(tap)) Step(rows[i], +1);
                 }
@@ -205,7 +193,7 @@ namespace Ech0Prototype
 
         void OnGUI()
         {
-            if (!Open) return;
+            if (!Open || LayoutEditor.Active) return;
             GUI.depth = -20; // above the HUD and the touch buttons
             GUI.matrix = Matrix4x4.identity;
             float u = U;
@@ -231,6 +219,11 @@ namespace Ech0Prototype
             for (int i = 0; i < rows.Count; i++)
             {
                 Rect row = RowRect(panel, i);
+                if (rows[i] == Row.EditLayout)
+                {
+                    DrawButton(row, Label(rows[i]) + "  →");
+                    continue;
+                }
                 GUI.Label(new Rect(row.x, row.y, row.width - 300f * u, row.height), Label(rows[i]), _text);
                 DrawButton(Minus(row), "−");
                 DrawButton(Plus(row), "+");

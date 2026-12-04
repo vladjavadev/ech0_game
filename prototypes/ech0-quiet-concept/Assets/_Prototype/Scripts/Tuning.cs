@@ -16,7 +16,7 @@ namespace Ech0Prototype
         public const float TouchStickRadius = 110f;          // joystick reach, in 720p pixels
         public const float TouchStickDeadZone = 0.15f;
         public const float CrackRingTouchSpeed = 3f;         // ring travel (field radii) per screen-height swipe
-        public const float TouchArcRadius = 480f;            // default: buttons sit on an arc this far from the free corner (720p pixels; settings menu)...
+        public const float TouchArcRadius = 480f;            // default layout: buttons on an arc this far from the free corner (720p pixels; movable in the layout editor)...
         public const float TouchArcButton = 120f;            // ...this big
         public const float TouchFireButton = 150f;           // the Sphere, bigger
         public const float TouchArcEndFactor = 0.85f;        // sprint and jump, at the arc's ends, sit this much closer to the corner
