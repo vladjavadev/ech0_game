@@ -95,6 +95,15 @@ Every event goes to the Console (`[ECH0 12.3s] ...`); F1 shows the hypothesis su
   path (twice in a row: a new target). Sight awareness 0.4/s (was 0.8), close-up boost 3 (2.5),
   feeling from behind 1.5/s (2.5), so the ? phase leaves time to react. The controls hint wraps to
   the screen width.
+- **Stress** (2026-12-04): shots, sprinting, blows taken and loud kills raise it; after 3 s of quiet
+  it falls (faster when invisible or in the metro). Shadows gain fear up to 2.5 times faster with it,
+  and a zone around the hero (a ring of dim red motes, 2 m to 10 m) alarms any shadow it touches. A
+  red bar under the stamina bar shows it.
+- **Silent takedown** (2026-12-04): E from behind (at least 110° off its facing, within 2.2 m) a
+  creature that has not noticed you: it dies at once, no noise, no stress, double Echo.
+- **Fight spiral eased** (2026-12-04): a shot or sprint calls only the 2 nearest roamers; extra
+  roamers from the city 25% per shot (was 50%), at most 2 (was 4); no x1.3 damage multiplier; only
+  one Lunger winds up or leaps at a time; after "!" a creature freezes 0.7 s before it charges.
 - **Counters** (F1): notes, interiors, roof reached, tunnel trips, artifacts, invisibility uses,
   shots, sprint bursts, roamers called, shadows passed quietly, and a verdict line.
 
@@ -106,8 +115,30 @@ and story (placeholder notes), audio, menus, saving, new creature kinds, upgrade
 
 ## Status
 
-In progress.
+In progress: iterating after playtest 1 (decision: continue, reward stealth, break the fight spiral).
 
 ## Findings
 
-*(filled in after the playtest debrief)*
+### Playtest 1 — 2026-12-04, phone (build-13), one player, 10.5 min, reached «Кінцева»
+
+F1 counters: notes 1/6, interiors 4/4, roof yes, tunnel 2, keys 3/5, invisibility 2 times; shots 46,
+sprint bursts 47, roamers called 22; shadows passed quietly 8, frightened 4; creatures killed 9;
+Echo 13 (12 spent: stamina 2, sphere 2, quiet 1); cracks sealed 4/4; deaths 4. The game's verdict
+line said "the hypothesis holds".
+
+Against the criteria: exploration (3+ notes or interiors) **met**, 3+ shadows passed quietly
+**met**, deliberate noise **met only on paper**, a scary moment **named** (several Lungers at once).
+
+Read as **half confirmed**:
+- Quiet rewards do pull: every interior, the roof, the tunnel, 3 of 5 keys, 8 quiet passes.
+- "Noise only deliberately" does not hold: about one shot or sprint every 7 s. Asked why, the player
+  said the noise was **forced**, not chosen: after beating one creature a crowd is already on them,
+  stamina is too short to get away, and blows hit too hard. "Noise calls a crowd" snowballs into
+  fights the player cannot leave.
+- Invisibility as an escape felt good ("an interesting idea: go invisible to run from creatures").
+- The verdict line is too lenient: it checks whether there was noise, not how much.
+
+Changes made in response (2026-12-04): a shot or sprint calls only the 2 nearest roamers, fewer
+extra roamers (chance 25%, at most 2), no x1.3 damage multiplier, one Lunger leap at a time, a 0.7 s
+freeze after "!", a silent takedown from behind (double Echo, no noise), and the stress mechanic
+(chaos widens a zone that alarms shadows; silence calms it).

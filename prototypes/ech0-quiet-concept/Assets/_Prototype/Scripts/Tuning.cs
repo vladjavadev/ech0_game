@@ -24,7 +24,7 @@ namespace Ech0Prototype
         public const float TouchButtonAlpha = 0.35f;         // default darkness of the buttons (settings menu)
         public const float TouchHudScaleBase = 680f;         // the HUD is drawn as if the screen were this tall
         public const float PlayerMaxHealth = 60f;         // prototype 2: a vulnerable hero (was 100)
-        public const float CreatureDamageMultiplier = 1.3f; // every blow to the hero hits this much harder
+        public const float CreatureDamageMultiplier = 1f;   // was 1.3: fights snowballed into deaths too fast
         public const float JumpHeight = 1.5f;             // clears the 1.2 m crate steps up to the roofs
 
         // Stamina: sprinting is a decision, not a mode
@@ -184,7 +184,29 @@ namespace Ech0Prototype
         public const float SearchRadius = 8f;
         public const float SearchSpeedFactor = 0.8f;       // searching or going to look: a little slower than wandering
         public const float AlertMarkRange = 45f;           // ? and ! show over creatures this close
-        public const float LookAroundSpeed = 70f;          // degrees per second it turns, looking around where it went to look
+        public const float LookAroundSpeed = 70f;
+        public const float SpottedFreeze = 0.7f;           // after ! it stands and shudders this long before it charges: time to react
+
+        // Silent takedown: E from behind a creature that has not noticed you
+        public const float TakedownRange = 2.2f;
+        public const float TakedownBehindAngle = 110f;     // you must be at least this many degrees off its facing (behind it)
+        public const int TakedownEchoMultiplier = 2;       // a silent kill gives double Echo
+
+        // Stress (PlayerStress): chaos raises it, silence lets it fall
+        public const float StressPerShot = 0.1f;
+        public const float StressPerSprintStep = 0.02f;   // each sprint footstep pulse
+        public const float StressPerHit = 0.15f;          // each blow taken
+        public const float StressPerKill = 0.05f;         // a loud kill (a takedown adds none)
+        public const float StressCalmDelay = 3f;          // seconds of quiet before it starts to fall...
+        public const float StressDecay = 0.04f;           // ...this much per second (full to none in 25 s)
+        public const float StressDecayInvisible = 0.12f;  // invisible: calms three times faster
+        public const float StressDecayMetro = 0.3f;
+        public const float StressFearBonus = 1.5f;        // shadows gain fear up to 2.5 times faster at full stress
+        public const float StressZoneMinLevel = 0.2f;     // the zone appears above this stress...
+        public const float StressZoneMinRadius = 2f;      // ...this wide...
+        public const float StressZoneMaxRadius = 10f;     // ...and grows to this at full stress
+        public const float StressZoneFearRate = 0.6f;     // fear per second a shadow inside the zone gains
+        public const int StressRingMotes = 28;          // degrees per second it turns, looking around where it went to look
         public const float RoamerRespawnDelay = 30f;      // seconds before a killed roamer is replaced
         public const float RoamerMinSpawnDistance = 30f;  // never appears closer than this to the player
 
@@ -294,8 +316,9 @@ namespace Ech0Prototype
 
         // Prototype 2: noise calls a crowd
         public const float CrowdCallRadius = 45f;         // a shot or a sprint pulls wandering roamers this far to its spot
-        public const float CrowdSpawnChance = 0.5f;       // each shot may also bring one more roamer from the city
-        public const int CrowdExtraMax = 4;               // at most this many roamers above the day/night count
+        public const float CrowdSpawnChance = 0.25f;      // (was 0.5) each shot may also bring one more roamer from the city
+        public const int CrowdExtraMax = 2;               // (was 4) at most this many roamers above the day/night count
+        public const int CrowdCallCount = 2;              // a shot or a sprint pulls only this many nearest wandering roamers (was all within the radius)
         public const float CrowdLinger = 40f;             // seconds the extra roamers stay before dawn-style dismissal
 
         // Prototype 2: quiet rewards

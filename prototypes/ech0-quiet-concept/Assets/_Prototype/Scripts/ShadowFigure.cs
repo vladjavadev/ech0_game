@@ -102,7 +102,7 @@ namespace Ech0Prototype
         void AddFear(float amount, FearCause cause)
         {
             if (amount <= 0f) return;
-            _fear += amount * YellowCrack.FearFactor(transform.position); // calmer near a sealed crack's light
+            _fear += amount * YellowCrack.FearFactor(transform.position) * PlayerStress.FearFactor; // calmer near a sealed crack's light, jumpier near a stressed hero
             _lastCause = cause;
             if (_fear >= 1f) StartPanic();
         }
@@ -136,6 +136,8 @@ namespace Ech0Prototype
                 case State.Wandering:
                     _fear = Mathf.Max(0f, _fear - Tuning.ShadowFearDecay * Time.deltaTime);
                     if (!player.Finished) FeelPresence(player);
+                    if (_state == State.Wandering && PlayerStress.Touches(transform.position))
+                        AddFear(Tuning.StressZoneFearRate * Time.deltaTime, FearCause.Presence); // the stressed hero's zone alarms it
                     if (_state != State.Wandering) break;
                     float alert = Mathf.InverseLerp(0f, Tuning.ShadowAlertThreshold, _fear);
                     _material.SetColor("_BaseColor", Color.Lerp(CalmColor, AlertColor, alert));

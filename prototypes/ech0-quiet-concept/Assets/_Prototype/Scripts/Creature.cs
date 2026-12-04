@@ -90,6 +90,8 @@ namespace Ech0Prototype
         Vector3 _lastSeen;       // while hunting: where it last saw or heard you
         float _lastSeenTime;
         float _senseTimer;
+        float _spottedTimer;     // after !: stands and shudders before it charges
+        static Creature _leaper; // the one Lunger allowed to wind up or leap right now
 
         // Stuck on a corner (see Unstick): a path corner counted as reached a little early can leave the
         // straight line to the next one through a building's corner.
@@ -375,11 +377,58 @@ namespace Ech0Prototype
                 _stimulus = guess;
                 if (_awareness >= 1f) { Notice("почув тебе"); return; }
                 if (_awareness >= Tuning.SuspicionLevel) Investigate(guess);
-                return;
             }
-            // A shot or a sprint farther off: the crowd comes to see what it was.
-            if (_roaming && (cause == FearCause.Shot || cause == FearCause.Sprint) && d < Tuning.CrowdCallRadius)
-                HeadTo(position);
+            // A shot or a sprint farther off: only the nearest few come to see (CallNearestRoamers).
+        }
+
+        /// <summary>
+        /// A shot or a sprint: the count nearest wandering roamers within radius walk to the noise (the rest
+        /// do not hear it from that far). Returns how many were called.
+        /// </summary>
+        public static int CallNearestRoamers(Vector3 position, int count, float radius)
+        {
+            var picked = new List<Creature>();
+            foreach (var c in All)
+                if (c._isRoamer && c._roaming && !c._searching && (c.transform.position - position).sqrMagnitude < radius * radius)
+                    picked.Add(c);
+            picked.Sort((a, b) => (a.transform.position - position).sqrMagnitude.CompareTo((b.transform.position - position).sqrMagnitude));
+            int n = Mathf.Min(count, picked.Count);
+            for (int i = 0; i < n; i++) picked[i].HeadTo(position);
+            return n;
+        }
+
+        /// <summary>
+        /// The creature the hero can kill silently now: within TakedownRange, behind it (the hero at least
+        /// TakedownBehindAngle off its facing), and it has not noticed the hero (no ? yet). Null if none.
+        /// </summary>
+        public static Creature TakedownTarget(PlayerController player)
+        {
+            if (player == null || player.Underground || player.Finished) return null;
+            Creature best = null;
+            float bestSqr = Tuning.TakedownRange * Tuning.TakedownRange;
+            foreach (var c in All)
+            {
+                if (c._kind == CreatureKind.Boss || !c._roaming || c._searching || c._suspicious) continue;
+                if (c._awareness >= Tuning.SuspicionLevel || c._stunTimer > 0f || c._age < Tuning.CreatureEmergeTime) continue;
+                Vector3 to = player.transform.position - c.transform.position;
+                to.y = 0f;
+                float sqr = to.sqrMagnitude;
+                if (sqr > bestSqr) continue;
+                Vector3 fwd = c.transform.forward;
+                fwd.y = 0f;
+                if (Vector3.Angle(fwd, to) < Tuning.TakedownBehindAngle) continue;
+                best = c;
+                bestSqr = sqr;
+            }
+            return best;
+        }
+
+        /// <summary>Killed silently from behind: no noise, no stress, double Echo.</summary>
+        public void Takedown()
+        {
+            Stats.Takedowns++;
+            Stats.Log($"Тихе вбивство: {_kind}");
+            Shatter(Tuning.TakedownEchoMultiplier, silent: true);
         }
 
         /// <summary>A wall stands between a noise and its ears.</summary>
@@ -429,6 +478,7 @@ namespace Ech0Prototype
             _roaming = false;
             _searching = _suspicious = false;
             _awareness = 1f;
+            _spottedTimer = Tuning.SpottedFreeze;
             if (player != null) _lastSeen = player.transform.position;
             _lastSeenTime = Time.time;
             _repathTimer = 0f;
@@ -451,6 +501,7 @@ namespace Ech0Prototype
         {
             All.Remove(this);
             if (ActiveBoss == this) ActiveBoss = null;
+            if (_leaper == this) _leaper = null;
             NoiseBus.Emitted -= OnNoise;
         }
 
@@ -519,6 +570,19 @@ namespace Ech0Prototype
             if (_roaming)
             {
                 Roam(player, distance);
+                return;
+            }
+
+            // Just spotted you: it stands, faces you and shudders a moment before the charge.
+            if (_spottedTimer > 0f)
+            {
+                _spottedTimer -= Time.deltaTime;
+                if (toDir.sqrMagnitude > 0.01f)
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(toDir), Time.deltaTime * Tuning.CreatureTurnSpeed);
+                _body.localRotation = Quaternion.Euler(0f, _age * 40f, Mathf.Sin(_age * 45f) * 18f);
+                if (_cc.isGrounded && _verticalVelocity < 0f) _verticalVelocity = -2f;
+                _verticalVelocity += Tuning.Gravity * Time.deltaTime;
+                _cc.Move(new Vector3(0f, _verticalVelocity, 0f) * Time.deltaTime);
                 return;
             }
 
@@ -883,7 +947,13 @@ namespace Ech0Prototype
             {
                 case Phase.Move:
                     // Only leaps when it sees you: never into a wall.
-                    if (_canSee && distance < Tuning.LungerTriggerDistance) EnterPhase(Phase.Windup, Tuning.LungerWindupTime);
+                    // One leap at a time: while another Lunger winds up or leaps, it keeps creeping.
+                    bool otherLeaping = _leaper != null && _leaper != this && (_leaper._phase == Phase.Windup || _leaper._phase == Phase.Dash);
+                    if (_canSee && distance < Tuning.LungerTriggerDistance && !otherLeaping)
+                    {
+                        _leaper = this;
+                        EnterPhase(Phase.Windup, Tuning.LungerWindupTime);
+                    }
                     return chaseDir * Tuning.LungerApproachSpeed;
                 case Phase.Windup:
                     _dashDirection = toDir; // keeps aiming until the moment it leaps
@@ -989,8 +1059,9 @@ namespace Ech0Prototype
             _jolt = Tuning.HitJoltTime;
         }
 
-        void Shatter()
+        void Shatter(int echoMultiplier = 1, bool silent = false)
         {
+            if (!silent) PlayerStress.Add(Tuning.StressPerKill);
             Vector3 center = transform.position + Vector3.up * _body.localPosition.y;
             for (int i = 0; i < 10; i++)
             {
@@ -1012,7 +1083,7 @@ namespace Ech0Prototype
             }
             else
             {
-                EchoOrb.Spawn(center, DayNight.EchoPerKill);
+                EchoOrb.Spawn(center, DayNight.EchoPerKill * echoMultiplier);
                 EchoPillar.OnKill(center); // a column of light: shadows nearby are drawn to it
             }
             // Sphere charges, a little beside the Echo: the boss always, the others pseudo-randomly.

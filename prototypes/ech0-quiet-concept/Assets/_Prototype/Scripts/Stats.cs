@@ -21,6 +21,8 @@ namespace Ech0Prototype
         // Prototype 2
         public static int SprintStarts;
         public static int InvisibilityUses;
+        public static int Takedowns;
+        public static float MaxStress;
         public static int CrowdCalled;
         public static int NotesRead;
         public static int InteriorsEntered;
@@ -37,6 +39,8 @@ namespace Ech0Prototype
             SneakedPast = ShadowsFrightened = CreaturesKilled = CreaturesLost = 0;
             EchoCollected = EchoSpent = ShotsFired = Deaths = 0;
             SprintStarts = InvisibilityUses = CrowdCalled = NotesRead = InteriorsEntered = ArtifactsFound = TunnelTrips = 0;
+            Takedowns = 0;
+            MaxStress = 0f;
             RoofReached = false;
             RunStart = Time.time;
             Log("Забіг почався");
@@ -68,7 +72,7 @@ namespace Ech0Prototype
                    $"сфера {Upgrades.Level(UpgradeKind.Sphere)}, тиша {Upgrades.Level(UpgradeKind.Quiet)}\n" +
                    $"Розколів закрито: {YellowCrack.SealedCount}/{YellowCrack.Total}\n" +
                    $"Тіней обійдено тихо: {SneakedPast}\n" +
-                   $"Тіней злякано: {ShadowsFrightened}\n" +
+                   $"Тіней злякано: {ShadowsFrightened}   Тихих вбивств: {Takedowns}   Найвищий стрес: {MaxStress * 100f:0}%\n" +
                    $"Істот знищено: {CreaturesKilled} (відстали: {CreaturesLost})\n" +
                    $"Ехо зібрано: {EchoCollected} (витрачено {EchoSpent})\n" +
                    $"Пострілів: {ShotsFired}\n" +

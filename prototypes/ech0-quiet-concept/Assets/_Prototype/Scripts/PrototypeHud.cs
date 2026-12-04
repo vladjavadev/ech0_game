@@ -107,6 +107,22 @@ namespace Ech0Prototype
             GUI.color = Color.white;
             if (player.Exhausted) GUI.Label(new Rect(224, 33, 200, 30), "задишка", _style);
 
+            // Stress bar: dark red; the zone it makes is the ring on the ground
+            var stress = PlayerStress.Instance;
+            if (stress != null && stress.Level > 0.01f)
+            {
+                GUI.color = new Color(0f, 0f, 0f, 0.5f);
+                GUI.DrawTexture(new Rect(16, 54, 200, 6), _white);
+                GUI.color = new Color(0.75f, 0.12f, 0.12f, 0.9f);
+                GUI.DrawTexture(new Rect(16, 54, 200 * stress.Level, 6), _white);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(224, 44, 200, 30), $"стрес {stress.Level * 100f:0}%", _style);
+            }
+
+            // Silent takedown prompt
+            if (!player.Finished && Creature.TakedownTarget(player) != null)
+                GUI.Label(new Rect(0, _sh * 0.56f, _sw, 30), "E — тихо вбити (ззаду, поки не помітила)", _big);
+
             // Where the goal and the base are
             if (!player.Finished && !player.Underground)
             {
@@ -155,7 +171,7 @@ namespace Ech0Prototype
                 GUI.color = Color.white;
             }
             // The invisibility pool: a violet bar at the bottom, bright while on, blinking near the end.
-            if (player.InvisibilitySeconds > 0f || player.Invisible)
+            if ((player.InvisibilitySeconds > 0f || player.Invisible) && !player.Finished)
             {
                 float bw = 360f, bx = (_sw - bw) / 2f, by = _sh - 46f;
                 float fill = Mathf.Clamp01(player.InvisibilitySeconds / Tuning.InvisibilityBarSeconds);
@@ -314,7 +330,7 @@ namespace Ech0Prototype
                 GUI.Label(box, hint, _hint);
             }
 
-            if (_showDebug)
+            if (_showDebug && !player.Finished) // the finish screen shows the same summary
                 GUI.Label(new Rect(16, 60, 900, 360), Stats.Summary(), _style);
 
             if (player.Finished)

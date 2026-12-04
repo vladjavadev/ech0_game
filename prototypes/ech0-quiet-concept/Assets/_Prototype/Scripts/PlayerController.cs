@@ -112,6 +112,10 @@ namespace Ech0Prototype
             IsSprinting = moving && GameInput.SprintHeld && !Exhausted && Stamina > 0f;
             if (IsSprinting && !wasSprinting) Stats.SprintStarts++;
 
+            // Silent takedown: E behind a creature that has not noticed you.
+            var takedown = Creature.TakedownTarget(this);
+            if (takedown != null && GameInput.UsePressed) takedown.Takedown();
+
             // Invisibility from hidden artifacts: Q switches it on and off; the pool drains only while on.
             if (GameInput.InvisibilityPressed)
             {
@@ -177,6 +181,7 @@ namespace Ech0Prototype
         {
             if (Finished) return;
             amount *= Tuning.CreatureDamageMultiplier;
+            PlayerStress.Add(Tuning.StressPerHit);
             Health -= amount;
             LastDamageTime = Time.time;
             Stats.Log($"Удар істоти: -{amount}, здоров'я {Health}");
@@ -249,6 +254,8 @@ namespace Ech0Prototype
             var weapon = GetComponent<SphereWeapon>();
             if (weapon != null) weapon.ResetCharges();
             AmmoDrop.ResetDeck();
+            var stress = GetComponent<PlayerStress>();
+            if (stress != null) stress.ResetStress();
             SetInvisible(false);
             InvisibilitySeconds = 0f;
             if (DayNight.Instance != null) DayNight.Instance.ResetClock();

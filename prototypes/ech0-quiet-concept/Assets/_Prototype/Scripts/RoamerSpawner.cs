@@ -19,11 +19,17 @@ namespace Ech0Prototype
         void OnEnable() { NoiseBus.Emitted += OnNoise; }
         void OnDisable() { NoiseBus.Emitted -= OnNoise; }
 
-        /// <summary>Prototype 2: a shot may bring one more roamer from the city, walking to the noise.</summary>
+        /// <summary>
+        /// Prototype 2: a shot or a sprint draws the CrowdCallCount nearest wandering roamers to the noise;
+        /// a shot may also bring one more roamer from the city.
+        /// </summary>
         void OnNoise(Vector3 position, float radius, float strength, FearCause cause)
         {
             var player = PlayerController.Instance;
-            if (cause != FearCause.Shot || player == null || player.Underground || player.Invisible) return;
+            if (player == null || player.Underground || player.Invisible) return;
+            if (cause == FearCause.Shot || cause == FearCause.Sprint)
+                Stats.CrowdCalled += Creature.CallNearestRoamers(position, Tuning.CrowdCallCount, Tuning.CrowdCallRadius);
+            if (cause != FearCause.Shot) return;
             if (Creature.RoamerCount >= DayNight.RoamerTarget + Tuning.CrowdExtraMax) return;
             if (Random.value > Tuning.CrowdSpawnChance) return;
             for (int i = 0; i < 20; i++)

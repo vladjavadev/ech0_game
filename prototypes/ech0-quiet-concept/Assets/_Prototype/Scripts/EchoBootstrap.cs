@@ -290,6 +290,7 @@ namespace Ech0Prototype
             Mats.PointLight(hand.transform, Vector3.zero, new Color(1f, 0.7f, 0.35f), 4f, 1.2f);
 
             var player = playerGo.AddComponent<PlayerController>();
+            playerGo.AddComponent<PlayerStress>();
             player.Init(camGo.transform);
             player.Underground = true;
             playerGo.AddComponent<SphereWeapon>().Init(player, hand.transform);
