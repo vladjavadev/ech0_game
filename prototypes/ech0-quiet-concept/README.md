@@ -55,6 +55,12 @@ Every event goes to the Console (`[ECH0 12.3s] ...`); F1 shows the hypothesis su
   edge street.
 - **Invisibility** (Q): 8 s in which creatures neither see nor hear you; hunting creatures lose you
   and wander, the boss waits. The first artifact gives 2 charges, each other one 1 more.
+- **Glass caches and no recharge** (added 2026-12-04): sphere charges no longer come back by
+  themselves. Ten dark glass caches on the streets hold them. A short press of E smashes one: +2,
+  louder than a shot. Holding E opens the "don't crack the glass" timing game: press E while the
+  marker is in the lit zone, 3 hits opens it quietly for +4, 3 misses crack it and it shatters as a
+  smash. Caches may fill the sphere up to 6 past its maximum. Metro stations and a respawn refill it
+  to the maximum. Values: `Tuning.cs`, section "Glass caches".
 - **Counters** (F1): notes, interiors, roof reached, tunnel trips, artifacts, invisibility uses,
   shots, sprint bursts, roamers called, shadows passed quietly, and a verdict line.
 

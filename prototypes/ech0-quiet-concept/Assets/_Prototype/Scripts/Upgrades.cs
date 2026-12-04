@@ -59,7 +59,7 @@ namespace Ech0Prototype
             {
                 case UpgradeKind.Health: return $"+{Tuning.UpgradeHealthPerLevel:0} здоров'я";
                 case UpgradeKind.Stamina: return $"+{Tuning.UpgradeStaminaPerLevel:0.#} с бігу, швидше дихання";
-                case UpgradeKind.Sphere: return $"+{Tuning.UpgradeChargesPerLevel} заряди, швидша зарядка, довше оглушення";
+                case UpgradeKind.Sphere: return $"+{Tuning.UpgradeChargesPerLevel} заряди, довше оглушення";
                 default: return "кроки й біг чути на 25% ближче";
             }
         }
@@ -68,7 +68,6 @@ namespace Ech0Prototype
         public static float StaminaMax => Tuning.StaminaMax + Level(UpgradeKind.Stamina) * Tuning.UpgradeStaminaPerLevel;
         public static float StaminaRegen => Tuning.StaminaRegen + Level(UpgradeKind.Stamina) * Tuning.UpgradeStaminaRegenPerLevel;
         public static int SphereCharges => Tuning.SphereMaxCharges + Level(UpgradeKind.Sphere) * Tuning.UpgradeChargesPerLevel;
-        public static float SphereRechargeTime => Tuning.SphereRechargeTime * UnityEngine.Mathf.Pow(Tuning.UpgradeRechargeFactor, Level(UpgradeKind.Sphere));
         public static float StunTime => Tuning.StunTime + Level(UpgradeKind.Sphere) * Tuning.UpgradeStunPerLevel;
         /// <summary>Multiplier on the radius of footstep and sprint noise.</summary>
         public static float StepNoiseFactor => UnityEngine.Mathf.Pow(Tuning.UpgradeQuietFactor, Level(UpgradeKind.Quiet));

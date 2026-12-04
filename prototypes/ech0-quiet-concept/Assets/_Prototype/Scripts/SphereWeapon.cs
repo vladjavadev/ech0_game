@@ -7,12 +7,33 @@ using UnityEngine.InputSystem;
 
 namespace Ech0Prototype
 {
-    /// <summary>The Sphere of Dispersion: LMB fires a glowing projectile. Every shot is loud.</summary>
+    /// <summary>
+    /// The Sphere of Dispersion: LMB fires a glowing projectile. Every shot is loud. Charges do not
+    /// come back on their own: glass caches on the streets and the metro stations refill them.
+    /// </summary>
     public class SphereWeapon : MonoBehaviour
     {
         public float Charges { get; private set; } = Tuning.SphereMaxCharges;
         /// <summary>Charges after upgrades.</summary>
         public int MaxCharges => Upgrades.SphereCharges;
+
+        /// <summary>Adds charges from a cache; they may go past the maximum by up to CacheBonusMax.</summary>
+        public void AddCharges(int amount)
+        {
+            Charges = Mathf.Min(MaxCharges + Tuning.CacheBonusMax, Charges + amount);
+        }
+
+        /// <summary>A station or a respawn: back up to the maximum; bonus charges above it are kept.</summary>
+        public void Refill()
+        {
+            Charges = Mathf.Max(Charges, MaxCharges);
+        }
+
+        /// <summary>A new run: exactly the maximum.</summary>
+        public void ResetCharges()
+        {
+            Charges = MaxCharges;
+        }
 
         PlayerController _player;
         Transform _hand;
@@ -30,7 +51,6 @@ namespace Ech0Prototype
 
         void Update()
         {
-            Charges = Mathf.Min(Upgrades.SphereCharges, Charges + Time.deltaTime / Upgrades.SphereRechargeTime);
             _cooldown -= Time.deltaTime;
 
             _pulse = Mathf.MoveTowards(_pulse, 0f, Time.deltaTime * 4f);
@@ -38,7 +58,7 @@ namespace Ech0Prototype
 
             if (_player.Finished) return;
             if (!GameInput.Looking || _player.LockFrame == Time.frameCount) return;
-            if (!GameInput.FirePressed) return;
+            if (!GameInput.FirePressed || GlassCache.Active != null) return;
             if (_cooldown > 0f || Charges < 1f) return;
 
             Fire();

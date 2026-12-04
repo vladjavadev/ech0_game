@@ -69,6 +69,7 @@ namespace Ech0Prototype
         /// <summary>Inside a metro station: health and breath come back.</summary>
         public void RestAtStation()
         {
+            RefillSphere();
             Health = Upgrades.MaxHealth;
             Stamina = Upgrades.StaminaMax;
             Exhausted = false;
@@ -210,9 +211,16 @@ namespace Ech0Prototype
             Creature.DespawnAll();
             Underground = true; // the start and the respawn point are down in the metro hall
             Teleport(_spawnPosition, _spawnRotation);
+            RefillSphere();
             Health = Upgrades.MaxHealth;
             Stamina = Upgrades.StaminaMax;
             Exhausted = false;
+        }
+
+        void RefillSphere()
+        {
+            var weapon = GetComponent<SphereWeapon>();
+            if (weapon != null) weapon.Refill();
         }
 
         void RestartRun()
@@ -221,6 +229,8 @@ namespace Ech0Prototype
             _spawnRotation = _startRotation;
             Respawn();
             Upgrades.Reset();
+            var weapon = GetComponent<SphereWeapon>();
+            if (weapon != null) weapon.ResetCharges();
             InvisibilityCharges = 0;
             if (DayNight.Instance != null) DayNight.Instance.ResetClock();
             Finished = false;

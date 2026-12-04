@@ -240,7 +240,6 @@ namespace Ech0Prototype
 
         // Sphere of Dispersion
         public const int SphereMaxCharges = 8;
-        public const float SphereRechargeTime = 2.5f;     // seconds per charge
         public const float SphereFireCooldown = 0.25f;
         public const float ProjectileSpeed = 90f;         // was 45: too slow to hit the Circler
         public const float ProjectileLifetime = 2f;
@@ -254,7 +253,6 @@ namespace Ech0Prototype
         public const float UpgradeStaminaPerLevel = 1.5f;     // seconds of sprint
         public const float UpgradeStaminaRegenPerLevel = 0.2f;
         public const int UpgradeChargesPerLevel = 2;
-        public const float UpgradeRechargeFactor = 0.8f;      // recharge time x0.8 per level
         public const float UpgradeStunPerLevel = 0.25f;       // longer weak-spot stagger
         public const float UpgradeQuietFactor = 0.75f;        // step and sprint noise radius x0.75 per level
 
@@ -279,5 +277,23 @@ namespace Ech0Prototype
         public const float RoomHeight = 3.2f;             // interiors: one storey with a door to the street
         public const float RouteRoofHeight = 6f;          // the buildings of the roof route
         public const float CrateStep = 1.2f;              // crate stairs up to the roof route
+
+        // Glass caches: the only sphere charges on the streets (charges no longer recharge by themselves)
+        public const int CacheCount = 10;
+        public const float CacheStartClearance = 15f;     // no cache this close to the start
+        public const float CacheMinSpacing = 18f;
+        public const int CacheSmashCharges = 2;           // a short press of E: smash it, loud
+        public const int CacheQuietCharges = 4;           // the timing game won: opened quietly
+        public const int CacheBonusMax = 6;               // caches may fill the sphere this far past its maximum
+        public const float CacheHoldToOpen = 0.35f;       // hold E this long to start the timing game instead of smashing
+        public const int CacheHitsNeeded = 3;
+        public const int CacheCracksToBreak = 3;          // misses before the glass gives way (as a smash)
+        public const float CacheZoneWidth = 0.22f;        // first zone, as a share of the bar...
+        public const float CacheZoneShrink = 0.05f;       // ...narrower by this after each hit
+        public const float CacheMarkerSpeed = 0.9f;       // bar lengths per second...
+        public const float CacheMarkerSpeedup = 0.3f;     // ...+30% after each hit
+        public const float CacheSmashNoiseRadius = 16f;   // louder than a shot
+        public const float CacheSmashNoiseStrength = 1.3f;
+        public const int CacheShardCount = 10;
     }
 }

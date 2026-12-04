@@ -59,6 +59,7 @@ namespace Ech0Prototype
             BuildShadows(root);
             new GameObject("Day and night").AddComponent<DayNight>().Init(_moon, Lamps);
             BuildCracks();
+            GlassCache.BuildAll(root);
             new GameObject("Roamers").AddComponent<RoamerSpawner>();
             new GameObject("HUD").AddComponent<PrototypeHud>();
             TouchControls.CreateIfTouch(); // a phone: on-screen joystick and buttons

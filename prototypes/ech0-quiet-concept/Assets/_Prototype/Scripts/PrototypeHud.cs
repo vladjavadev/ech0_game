@@ -144,6 +144,26 @@ namespace Ech0Prototype
                 GUI.color = Color.white;
             }
 
+            // Glass caches: the prompt, and the "don't crack the glass" timing bar
+            var cache = GlassCache.Active;
+            if (cache != null)
+            {
+                float w = 420f, x = (_sw - w) / 2f, y = _sh * 0.66f;
+                bool missed = Time.time - cache.LastMissTime < 0.3f;
+                GUI.color = missed ? new Color(0.6f, 0.05f, 0.05f, 0.8f) : new Color(0f, 0f, 0f, 0.65f);
+                GUI.DrawTexture(new Rect(x, y, w, 22), _white);
+                GUI.color = new Color(1f, 0.75f, 0.3f, 0.55f);
+                GUI.DrawTexture(new Rect(x + w * (cache.ZoneCenter - cache.ZoneWidth / 2f), y, w * cache.ZoneWidth, 22), _white);
+                GUI.color = Color.white;
+                GUI.DrawTexture(new Rect(x + w * cache.Marker - 3f, y - 6, 6, 34), _white);
+                GUI.Label(new Rect(0, y - 40, _sw, 30),
+                    $"E — коли риска в світлій зоні   влучань {cache.Hits}/{Tuning.CacheHitsNeeded}   тріщин {cache.Cracks}/{Tuning.CacheCracksToBreak}", _big);
+                GUI.Label(new Rect(0, y + 30, _sw, 30), "відійди — щоб покинути", _style);
+            }
+            else if (GlassCache.Near != null)
+                GUI.Label(new Rect(0, _sh * 0.62f, _sw, 30),
+                    $"E — розбити скло (+{Tuning.CacheSmashCharges}, гучно)    утримуй E — відкрити обережно (+{Tuning.CacheQuietCharges})", _big);
+
             // Yellow cracks: the prompt, the hold bars, and the message line just revealed
             var crack = YellowCrack.Active;
             if (crack != null)
