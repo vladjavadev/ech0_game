@@ -271,7 +271,7 @@ namespace Ech0Prototype
 
         static Material ParticleMaterial(bool additive)
         {
-            var m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+            var m = new Material(Mats.Need("Universal Render Pipeline/Particles/Unlit"));
             m.SetTexture("_BaseMap", SoftDot());
             m.SetColor("_BaseColor", Color.white);
             m.SetFloat("_Surface", 1f);                 // transparent

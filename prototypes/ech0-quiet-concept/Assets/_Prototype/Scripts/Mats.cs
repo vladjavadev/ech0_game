@@ -12,10 +12,19 @@ namespace Ech0Prototype
         static Shader _lit;
         static Shader _unlit;
 
+        /// <summary>Finds a shader by name, or fails with a message naming it (a build strips unreferenced shaders).</summary>
+        public static Shader Need(string name)
+        {
+            var shader = Shader.Find(name);
+            if (shader == null)
+                throw new System.InvalidOperationException("Shader not in build: " + name + " (add it to Graphics > Always Included Shaders)");
+            return shader;
+        }
+
         /// <summary>A URP Lit material, optionally glowing.</summary>
         public static Material Lit(Color color, Color? emission = null)
         {
-            if (_lit == null) _lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (_lit == null) _lit = Need("Universal Render Pipeline/Lit");
             var m = new Material(_lit);
             m.SetColor("_BaseColor", color);
             if (emission.HasValue)
@@ -30,7 +39,7 @@ namespace Ech0Prototype
         /// <summary>A URP Unlit material: flat colour, ignores lights.</summary>
         public static Material Unlit(Color color)
         {
-            if (_unlit == null) _unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            if (_unlit == null) _unlit = Need("Universal Render Pipeline/Unlit");
             var m = new Material(_unlit);
             m.SetColor("_BaseColor", color);
             return m;

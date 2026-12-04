@@ -26,6 +26,20 @@ namespace Ech0Prototype
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
+            try
+            {
+                Build();
+            }
+            catch (System.Exception e)
+            {
+                // On a phone a failed build otherwise leaves a blank screen: show the error instead.
+                Debug.LogException(e);
+                BootError.Show(e);
+            }
+        }
+
+        static void Build()
+        {
             // The template scene's camera and lights are replaced by ours.
             foreach (var cam in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None)) Object.Destroy(cam.gameObject);
             foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) Object.Destroy(light.gameObject);
