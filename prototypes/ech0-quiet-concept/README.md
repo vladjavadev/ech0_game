@@ -83,6 +83,13 @@ Every event goes to the Console (`[ECH0 12.3s] ...`); F1 shows the hypothesis su
   little less than the hits it takes (Lunger 1, Stalker 2, Circler 2, Crawler 4, boss 6 always).
   Pseudo-random: a shuffled deck of 5 kills with 3 drops (60%) and never more than 2 misses in a
   row. Three pale-gold motes beside the Echo; walk into them; they fade after 30 s.
+- **Creature senses** (2026-12-04): a vision cone and hearing per kind (Stalker 110° / 24 m,
+  Lunger 90° / 20 m, Circler 160° / 16 m, Crawler 60° / 12 m but hears best; sight 30% shorter at
+  night). Awareness builds up instead of an instant alarm: fast in the middle of the cone and close,
+  slow at the edge, far or when you stand still; within 2.5 m it feels you from behind. At 0.5 it
+  goes to look (yellow ? over its head, filling), at 1 it hunts (red !). Noise through a wall is
+  heard half as far and placed with an error. A hunter that has not seen or heard you for 4 s
+  combs the last known spot for 12 s (orange ?), then wanders.
 - **Counters** (F1): notes, interiors, roof reached, tunnel trips, artifacts, invisibility uses,
   shots, sprint bursts, roamers called, shadows passed quietly, and a verdict line.
 

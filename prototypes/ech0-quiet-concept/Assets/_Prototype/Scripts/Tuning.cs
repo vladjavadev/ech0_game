@@ -158,9 +158,30 @@ namespace Ech0Prototype
         // How many roam: RoamersDay / RoamersNight in the Day and night block below.
         public const float RoamerNightArrivalDelay = 3f;  // at night a missing roamer comes back this fast (was 8)
         public const float RoamerWanderSpeed = 1.9f;      // was 1.4
-        public const float RoamerSightDistance = 24f;     // sees the player this far, if no wall is between (was 14)
-        public const float RoamerNoticeDistance = 6f;     // this close it notices you even behind cover (was 3)
-        public const float RoamerHearingMultiplier = 1.5f; // hears your noise this much farther than its radius (was 1)
+        // Senses: a vision cone and hearing per kind, and awareness that builds up instead of an instant alarm.
+        public const float StalkerFov = 110f, StalkerSight = 24f, StalkerHearing = 1.5f;  // hearing: x the noise's radius
+        public const float LungerFov = 90f, LungerSight = 20f, LungerHearing = 1f;        // narrow, sharp in the middle
+        public const float CirclerFov = 160f, CirclerSight = 16f, CirclerHearing = 1.5f;  // sees to the sides
+        public const float CrawlerFov = 60f, CrawlerSight = 12f, CrawlerHearing = 2.5f;   // nearly blind, hears best
+        public const float NightSightFactor = 0.7f;        // sight 30% shorter at night (hearing is not)
+        public const float SenseInterval = 0.15f;          // seconds between looks
+        public const float SightAwarenessRate = 0.8f;      // awareness per second seen in the middle of the cone at the far end...
+        public const float SightNearBoost = 2.5f;          // ...this much faster right in front of it...
+        public const float SightEdgeFactor = 0.35f;        // ...this much slower at the cone's edge...
+        public const float SightStillFactor = 0.5f;        // ...and half as fast while you stand still
+        public const float CreatureFeelDistance = 2.5f;    // this close it feels you even from behind...
+        public const float FeelAwarenessRate = 2.5f;       // ...this fast
+        public const float AwarenessDecay = 0.12f;         // per second when it perceives nothing
+        public const float SuspicionLevel = 0.5f;          // awareness at which it goes to look (?); 1 = it hunts (!)
+        public const float HearingAwarenessGain = 0.9f;    // awareness per unit of heard noise strength
+        public const float WallMuffle = 0.5f;              // a wall between halves how far it hears
+        public const float NoiseErrorMax = 4f;             // a noise heard at the edge of its hearing is placed this far off
+        public const float HuntMemory = 4f;                // hunting, out of sight and unheard this long: it lost you...
+        public const float SearchTime = 12f;               // ...and combs the last known spot this long
+        public const float SearchRadius = 8f;
+        public const float SearchSpeedFactor = 0.8f;       // searching or going to look: a little slower than wandering
+        public const float AlertMarkRange = 45f;           // ? and ! show over creatures this close
+        public const float LookAroundSpeed = 70f;          // degrees per second it turns, looking around where it went to look
         public const float RoamerRespawnDelay = 30f;      // seconds before a killed roamer is replaced
         public const float RoamerMinSpawnDistance = 30f;  // never appears closer than this to the player
 

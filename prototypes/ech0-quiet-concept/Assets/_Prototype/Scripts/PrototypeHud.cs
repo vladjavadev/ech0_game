@@ -31,6 +31,41 @@ namespace Ech0Prototype
             if (GameInput.StatsPressed) _showDebug = !_showDebug;
         }
 
+        GUIStyle _mark;
+
+        void DrawAlertMarks(PlayerController player, float scale)
+        {
+            if (player.Underground || player.Finished) return;
+            var cam = player.CameraTransform.GetComponent<Camera>();
+            if (cam == null) return;
+            if (_mark == null) _mark = new GUIStyle(_big) { fontSize = 34, fontStyle = FontStyle.Bold };
+            foreach (var c in Creature.Everyone)
+            {
+                if (c == null) continue;
+                var state = c.AlertState;
+                float aware = c.Awareness;
+                if (state == Creature.Alert.Calm && aware < 0.1f) continue;
+                if ((c.transform.position - player.transform.position).sqrMagnitude > Tuning.AlertMarkRange * Tuning.AlertMarkRange) continue;
+                Vector3 sp = cam.WorldToScreenPoint(c.HeadPosition);
+                if (sp.z <= 0f) continue;
+                float x = sp.x / scale, y = (Screen.height - sp.y) / scale;
+                string glyph = state == Creature.Alert.Hunting ? "!" : "?";
+                Color col = state == Creature.Alert.Hunting ? new Color(1f, 0.2f, 0.15f)
+                          : state == Creature.Alert.Searching ? new Color(1f, 0.55f, 0.15f)
+                          : new Color(1f, 0.9f, 0.3f, Mathf.Lerp(0.35f, 1f, aware / Tuning.SuspicionLevel));
+                GUI.color = col;
+                GUI.Label(new Rect(x - 30f, y - 44f, 60f, 44f), glyph, _mark);
+                if (state != Creature.Alert.Hunting)
+                {
+                    GUI.color = new Color(0f, 0f, 0f, 0.5f);
+                    GUI.DrawTexture(new Rect(x - 16f, y, 32f, 4f), _white);
+                    GUI.color = col;
+                    GUI.DrawTexture(new Rect(x - 16f, y, 32f * Mathf.Clamp01(aware), 4f), _white);
+                }
+            }
+            GUI.color = Color.white;
+        }
+
         void OnGUI()
         {
             var player = PlayerController.Instance;
@@ -239,6 +274,9 @@ namespace Ech0Prototype
                 GUI.DrawTexture(new Rect(x, 68, w * boss.HealthFraction, 10), _white);
                 GUI.color = Color.white;
             }
+
+            // Creatures' awareness over their heads: ? filling up (yellow: went to look; orange: searching), ! hunting.
+            DrawAlertMarks(player, scale);
 
             // Crosshair (hidden while the crack's ring takes its place)
             GUI.color = new Color(1f, 0.8f, 0.4f, crack != null ? 0f : 0.8f);

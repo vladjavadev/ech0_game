@@ -79,6 +79,33 @@ namespace Ech0Prototype
         bool _roaming;
         Vector3 _roamTarget;
 
+        // Senses (see Sense and OnNoise): a vision cone, hearing, and an awareness meter instead of
+        // an instant alarm. Calm -> Suspicious (0.5: goes to look) -> Hunting (1.0) -> Searching
+        // (lost you: combs the spot it last knew of) -> wandering again.
+        float _awareness;
+        Vector3 _stimulus;       // where it thinks something is (a glimpse, a noise with an error)
+        bool _suspicious;        // went to look at the stimulus
+        bool _searching;
+        float _searchTimer;
+        Vector3 _lastSeen;       // while hunting: where it last saw or heard you
+        float _lastSeenTime;
+        float _senseTimer;
+
+        /// <summary>What a creature is doing about the hero, for the HUD's ? and ! marks.</summary>
+        public enum Alert { Calm, Suspicious, Hunting, Searching }
+
+        public Alert AlertState => !_roaming ? Alert.Hunting : _searching ? Alert.Searching
+            : _awareness >= Tuning.SuspicionLevel || _suspicious ? Alert.Suspicious : Alert.Calm;
+
+        /// <summary>Awareness of the hero, 0..1 (1: it hunts).</summary>
+        public float Awareness => _roaming ? _awareness : 1f;
+
+        /// <summary>Just above its head, for the HUD's marks.</summary>
+        public Vector3 HeadPosition => transform.position + Vector3.up * (_kind == CreatureKind.Crawler ? 1.3f : _kind == CreatureKind.Boss ? 4f : 2.5f);
+
+        /// <summary>Every creature alive.</summary>
+        public static IReadOnlyList<Creature> Everyone => All;
+
         /// <summary>How many roamers exist right now (wandering or hunting).</summary>
         /// <summary>The miniboss walking the district right now, or null (the HUD shows its health).</summary>
         public static Creature ActiveBoss { get; private set; }
@@ -312,20 +339,56 @@ namespace Ech0Prototype
         {
             _cc = GetComponent<CharacterController>();
             All.Add(this);
+            _lastSeenTime = Time.time; // a creature born from fear knows where you are
+            if (PlayerController.Instance != null) _lastSeen = PlayerController.Instance.transform.position;
             NoiseBus.Emitted += OnNoise;
         }
 
+        /// <summary>
+        /// Hearing: a noise within its radius times this kind's hearing (halved through a wall) is heard.
+        /// It does not know exactly where: the farther, the bigger the error. Hunting, it updates where
+        /// it thinks you are; wandering, it raises awareness and may go to look.
+        /// </summary>
         void OnNoise(Vector3 position, float radius, float strength, FearCause cause)
         {
-            if (!_roaming) return;
+            if (_kind == CreatureKind.Boss) return;
             var player = PlayerController.Instance;
             if (player != null && player.Invisible) return; // invisible: not heard either
-            float hearing = radius * Tuning.RoamerHearingMultiplier;
-            float sqr = (position - transform.position).sqrMagnitude;
-            if (sqr < hearing * hearing) { Notice("почув тебе"); return; }
+            Vector3 me = transform.position;
+            float d = Vector3.Distance(new Vector3(position.x, 0f, position.z), new Vector3(me.x, 0f, me.z));
+            float hearing = radius * HearingFor(_kind);
+            if (d < hearing && Muffled(position)) hearing *= Tuning.WallMuffle;
+            if (d < hearing)
+            {
+                Vector2 err = Random.insideUnitCircle * Tuning.NoiseErrorMax * (d / hearing);
+                Vector3 guess = new Vector3(position.x + err.x, 0f, position.z + err.y);
+                if (!_roaming) { _lastSeen = guess; _lastSeenTime = Time.time; return; }
+                _awareness = Mathf.Clamp01(_awareness + strength * (1f - d / hearing) * Tuning.HearingAwarenessGain);
+                _stimulus = guess;
+                if (_awareness >= 1f) { Notice("почув тебе"); return; }
+                if (_awareness >= Tuning.SuspicionLevel) Investigate(guess);
+                return;
+            }
             // A shot or a sprint farther off: the crowd comes to see what it was.
-            if ((cause == FearCause.Shot || cause == FearCause.Sprint) && sqr < Tuning.CrowdCallRadius * Tuning.CrowdCallRadius)
+            if (_roaming && (cause == FearCause.Shot || cause == FearCause.Sprint) && d < Tuning.CrowdCallRadius)
                 HeadTo(position);
+        }
+
+        /// <summary>A wall stands between a noise and its ears.</summary>
+        bool Muffled(Vector3 source)
+        {
+            Vector3 eye = transform.position + Vector3.up * 1f;
+            Vector3 from = new Vector3(source.x, 1f, source.z);
+            if (!Physics.Linecast(from, eye, out var hit, ~0, QueryTriggerInteraction.Ignore)) return false;
+            return hit.collider.GetComponentInParent<PlayerController>() == null && hit.collider.GetComponentInParent<Creature>() == null;
+        }
+
+        /// <summary>Goes to look at something it half-noticed.</summary>
+        void Investigate(Vector3 point)
+        {
+            if (!_suspicious) Stats.Log($"{_kind}: щось помітив — іде перевірити");
+            _suspicious = true;
+            HeadTo(point);
         }
 
         /// <summary>A wandering roamer walks to a point (a noise it heard from afar).</summary>
@@ -342,6 +405,8 @@ namespace Ech0Prototype
         {
             _isRoamer = true;
             _roaming = true;
+            _searching = _suspicious = false;
+            _awareness = 0f;
             EnterPhase(Phase.Move, 0f);
             _roamTarget = CityLayout.RandomStreetPoint();
             _corners = new Vector3[0];
@@ -354,6 +419,10 @@ namespace Ech0Prototype
             var player = PlayerController.Instance;
             if (player != null && player.Invisible) return;
             _roaming = false;
+            _searching = _suspicious = false;
+            _awareness = 1f;
+            if (player != null) _lastSeen = player.transform.position;
+            _lastSeenTime = Time.time;
             _repathTimer = 0f;
             Stats.Log($"Блукач ({_kind}) {how}");
         }
@@ -523,10 +592,31 @@ namespace Ech0Prototype
             {
                 _repathTimer = Tuning.CreatureRepathInterval;
                 _canSee = CanSee(player);
-                if (!_canSee) Repath(player.transform.position);
+                if (_canSee || _kind == CreatureKind.Boss) { _lastSeen = player.transform.position; _lastSeenTime = Time.time; }
+                else if (Time.time - _lastSeenTime > Tuning.HuntMemory) { StartSearch(); return Vector3.zero; }
+                // Out of sight it walks to where it last knew you were, not to where you are.
+                if (!_canSee) Repath(_lastSeen);
             }
             if (_canSee) return toDir;
-            return NextCornerDirection(toDir);
+            Vector3 toLast = _lastSeen - transform.position;
+            toLast.y = 0f;
+            return NextCornerDirection(toLast.sqrMagnitude > 0.01f ? toLast.normalized : toDir);
+        }
+
+        /// <summary>Lost you while hunting: combs the place it last knew of, then wanders.</summary>
+        void StartSearch()
+        {
+            _roaming = true;
+            _searching = true;
+            _suspicious = false;
+            _searchTimer = Tuning.SearchTime;
+            _awareness = Tuning.SuspicionLevel;
+            _stimulus = _lastSeen;
+            EnterPhase(Phase.Move, 0f);
+            _roamTarget = new Vector3(_lastSeen.x, 0f, _lastSeen.z);
+            _corners = new Vector3[0];
+            _repathTimer = 0f;
+            Stats.Log($"{_kind} загубив тебе з виду — шукає");
         }
 
         /// <summary>Direction to the next unreached corner of the current path, or the fallback with none left.</summary>
@@ -545,32 +635,61 @@ namespace Ech0Prototype
 
         /// <summary>
         /// Wandering: walks the NavMesh from one street point to another. Notices the player who is in
-        /// sight within RoamerSightDistance, who comes very close, or (see OnNoise) who is heard.
+        /// its vision cone, who comes very close, or (see OnNoise) who is heard (see Sense).
         /// </summary>
         void Roam(PlayerController player, float distance)
         {
+            _senseTimer -= Time.deltaTime;
+            if (_senseTimer <= 0f)
+            {
+                _senseTimer = Tuning.SenseInterval;
+                Sense(player, distance, Tuning.SenseInterval);
+                if (!_roaming) return; // it noticed you
+            }
+            if (_searching)
+            {
+                _searchTimer -= Time.deltaTime;
+                if (_searchTimer <= 0f)
+                {
+                    _searching = false;
+                    _isRoamer = true; // gave up: from now on it is one more wanderer of the streets
+                    _awareness = Mathf.Min(_awareness, Tuning.SuspicionLevel * 0.6f);
+                    _roamTarget = CityLayout.RandomStreetPoint();
+                    _corners = new Vector3[0];
+                    _repathTimer = 0f;
+                    Stats.Log($"{_kind} припинив пошуки");
+                }
+            }
+            if (_suspicious && _awareness < Tuning.SuspicionLevel * 0.6f) _suspicious = false; // nothing there: calms down
+
             _repathTimer -= Time.deltaTime;
             if (_repathTimer <= 0f)
             {
                 _repathTimer = Tuning.CreatureRepathInterval * 4f;
-                if (distance < Tuning.RoamerNoticeDistance) { Notice("відчув тебе поруч"); return; }
-                if (distance < Tuning.RoamerSightDistance && CanSee(player)) { Notice("помітив тебе"); return; }
                 if (_cornerIndex >= _corners.Length) Repath(_roamTarget);
             }
 
             Vector3 flat = _roamTarget - transform.position;
             flat.y = 0f;
-            // Arrived, at the end of its path, or no path found: pick the next street point.
+            // Arrived, at the end of its path, or no path found: pick the next point. Searching, it combs
+            // the area around the spot; suspicious, it stands and looks around until it calms down.
             bool pathDone = _corners.Length > 0 && _cornerIndex >= _corners.Length;
             bool noPath = _corners.Length == 0 && _repathTimer > Tuning.CreatureRepathInterval * 3.5f;
-            if (flat.magnitude < 2f || pathDone || noPath)
+            bool arrived = flat.magnitude < 2f || pathDone || noPath;
+            if (arrived && _suspicious && !_searching)
             {
-                _roamTarget = CityLayout.RandomStreetPoint();
+                transform.Rotate(0f, Tuning.LookAroundSpeed * Time.deltaTime, 0f);
+                return;
+            }
+            if (arrived)
+            {
+                _roamTarget = _searching ? SearchPoint() : CityLayout.RandomStreetPoint();
                 _corners = new Vector3[0];
                 _repathTimer = 0f;
             }
 
-            Vector3 move = NextCornerDirection(Vector3.zero) * Tuning.RoamerWanderSpeed * DayNight.CreatureSpeedFactor;
+            float pace = _searching || _suspicious ? Tuning.SearchSpeedFactor : 1f;
+            Vector3 move = NextCornerDirection(Vector3.zero) * Tuning.RoamerWanderSpeed * pace * DayNight.CreatureSpeedFactor;
             if (move.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(move.normalized),
                     Time.deltaTime * Tuning.CreatureTurnSpeed);
@@ -579,6 +698,64 @@ namespace Ech0Prototype
             move.y = _verticalVelocity;
             _cc.Move(move * Time.deltaTime);
         }
+
+        /// <summary>
+        /// One look and feel around: inside its vision cone, within its sight (shorter at night) and with
+        /// nothing in between, the hero raises its awareness - fast near the middle of the cone and close,
+        /// slowly at the edge and far, half as fast if the hero stands still. Very close it feels you even
+        /// from behind. Otherwise awareness fades.
+        /// </summary>
+        void Sense(PlayerController player, float distance, float dt)
+        {
+            float gain = 0f;
+            if (!player.Invisible && !player.Underground)
+            {
+                if (distance < Tuning.CreatureFeelDistance) gain = Tuning.FeelAwarenessRate;
+                else
+                {
+                    float night = DayNight.Instance != null ? DayNight.Instance.Night : 0f;
+                    float range = SightFor(_kind) * Mathf.Lerp(1f, Tuning.NightSightFactor, night);
+                    if (distance < range)
+                    {
+                        Vector3 to = player.transform.position - transform.position;
+                        to.y = 0f;
+                        Vector3 fwd = transform.forward;
+                        fwd.y = 0f;
+                        float half = FovFor(_kind) / 2f;
+                        float angle = Vector3.Angle(fwd, to);
+                        if (angle <= half && CanSee(player))
+                        {
+                            float centre = Mathf.Lerp(1f, Tuning.SightEdgeFactor, angle / half);
+                            float near = Mathf.Lerp(Tuning.SightNearBoost, 1f, distance / range);
+                            gain = Tuning.SightAwarenessRate * centre * near * (player.IsMoving ? 1f : Tuning.SightStillFactor);
+                        }
+                    }
+                }
+            }
+            if (gain > 0f)
+            {
+                _stimulus = player.transform.position;
+                _awareness = Mathf.Clamp01(_awareness + gain * dt);
+                if (_awareness >= 1f) { Notice(distance < Tuning.CreatureFeelDistance ? "відчув тебе поруч" : "помітив тебе"); return; }
+                if (_awareness >= Tuning.SuspicionLevel) Investigate(_stimulus);
+            }
+            else _awareness = Mathf.Max(0f, _awareness - Tuning.AwarenessDecay * dt);
+        }
+
+        /// <summary>A point near where it last knew of you, to comb while searching.</summary>
+        Vector3 SearchPoint()
+        {
+            Vector2 o = Random.insideUnitCircle * Tuning.SearchRadius;
+            Vector3 p = new Vector3(_lastSeen.x + o.x, 0f, _lastSeen.z + o.y);
+            return NavMesh.SamplePosition(p, out var hit, 3f, NavMesh.AllAreas) ? hit.position : _lastSeen;
+        }
+
+        static float FovFor(CreatureKind k) => k == CreatureKind.Lunger ? Tuning.LungerFov : k == CreatureKind.Circler ? Tuning.CirclerFov
+            : k == CreatureKind.Crawler ? Tuning.CrawlerFov : Tuning.StalkerFov;
+        static float SightFor(CreatureKind k) => k == CreatureKind.Lunger ? Tuning.LungerSight : k == CreatureKind.Circler ? Tuning.CirclerSight
+            : k == CreatureKind.Crawler ? Tuning.CrawlerSight : Tuning.StalkerSight;
+        static float HearingFor(CreatureKind k) => k == CreatureKind.Lunger ? Tuning.LungerHearing : k == CreatureKind.Circler ? Tuning.CirclerHearing
+            : k == CreatureKind.Crawler ? Tuning.CrawlerHearing : Tuning.StalkerHearing;
 
         bool CanSee(PlayerController player)
         {
