@@ -66,7 +66,7 @@ Every event goes to the Console (`[ECH0 12.3s] ...`); F1 shows the hypothesis su
   at a yellow crack so the left thumb holds it while the right one steers the ring.
 - **Settings menu** (2026-12-04): the "Меню" button on a phone, F2 on a computer; the game pauses
   while it is open. Camera sensitivity (touch or mouse), invert vertical, and on a phone the free
-  corner's size (button arc radius, default 480), button size and darkness, and a left-handed mode
+  corner's size (button arc radius 420-640, default 480; sprint and jump at its ends sit closer to the corner), button size and darkness, and a left-handed mode
   (the arc in the bottom-left corner, the joystick on the right). Saved in PlayerPrefs.
 - **Easier yellow crack, Stalker keeps its distance** (2026-12-04): hold 4 s (was 5), bigger ring,
   slower light, gentler strain and decay; the Stalker stops 1.45 m from you and strikes from 1.8 m.

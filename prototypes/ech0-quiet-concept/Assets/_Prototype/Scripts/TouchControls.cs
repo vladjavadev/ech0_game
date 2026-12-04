@@ -12,8 +12,8 @@ namespace Ech0Prototype
     /// On-screen controls for a phone, in landscape. A thumb that lands on the left of the screen
     /// (not on a button) is a joystick that walks; one that lands anywhere else (not on a button)
     /// turns the camera, or moves the crack's ring while E is held. The bottom-right corner is kept
-    /// free for that thumb; round buttons sit on an arc around it: jump, the Sphere, E, sprint (a
-    /// toggle that switches off when you stop walking), and Q outside the arc. E moves to the left at
+    /// free for that thumb; round buttons sit on an arc around it: sprint (a toggle that switches
+    /// off when you stop walking), the Sphere, E, jump; the two end ones sit a little closer to the corner, and Q outside the arc. E moves to the left at
     /// a yellow crack, so the left thumb holds it while the right one steers the ring. Also the
     /// counters, the settings menu, restart, and upgrades 1-4 at the hearth. The arc's radius, the
     /// button size and darkness and a left-handed mirror come from <see cref="GameSettings"/>; while
@@ -70,7 +70,7 @@ namespace Ech0Prototype
             bool playing = player != null && !finished;
             switch (b)
             {
-                case Button.Jump: r = OnArc(9f, GameSettings.ArcRadius, Tuning.TouchArcButton); return playing;
+                case Button.Jump: r = OnArc(82f, GameSettings.ArcRadius * Tuning.TouchArcEndFactor, Tuning.TouchArcButton); return playing;
                 case Button.Fire: r = OnArc(34f, GameSettings.ArcRadius, Tuning.TouchFireButton); return playing;
                 case Button.Use:
                     if (_useLeft)
@@ -81,7 +81,7 @@ namespace Ech0Prototype
                     }
                     else r = OnArc(58f, GameSettings.ArcRadius, Tuning.TouchArcButton);
                     return playing;
-                case Button.Sprint: r = OnArc(82f, GameSettings.ArcRadius, Tuning.TouchArcButton); return playing;
+                case Button.Sprint: r = OnArc(9f, GameSettings.ArcRadius * Tuning.TouchArcEndFactor, Tuning.TouchArcButton); return playing;
                 case Button.Invisibility: r = OnArc(46f, GameSettings.ArcRadius + Tuning.TouchQGap, Tuning.TouchArcButton - 10f); return playing && player.InvisibilityCharges > 0;
                 case Button.Stats: r = new Rect(w - 150 * u, 100 * u, 130 * u, 70 * u); return player != null;
                 case Button.Settings: r = new Rect(w - 300 * u, 100 * u, 130 * u, 70 * u); return player != null;

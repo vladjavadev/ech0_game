@@ -54,7 +54,7 @@ namespace Ech0Prototype
             TouchLook = PlayerPrefs.GetFloat("ech0.touchLook", 1f);
             MouseLook = PlayerPrefs.GetFloat("ech0.mouseLook", 1f);
             InvertY = PlayerPrefs.GetInt("ech0.invertY", 0) == 1;
-            ArcRadius = PlayerPrefs.GetFloat("ech0.arcRadius", Tuning.TouchArcRadius);
+            ArcRadius = Mathf.Clamp(PlayerPrefs.GetFloat("ech0.arcRadius", Tuning.TouchArcRadius), 420f, 640f); // older builds allowed less
             ButtonScale = PlayerPrefs.GetFloat("ech0.buttonScale", 1f);
             ButtonAlpha = PlayerPrefs.GetFloat("ech0.buttonAlpha", Tuning.TouchButtonAlpha);
             LeftHanded = PlayerPrefs.GetInt("ech0.leftHanded", 0) == 1;
@@ -149,7 +149,7 @@ namespace Ech0Prototype
                 case Row.TouchLook: TouchLook = Mathf.Clamp(Mathf.Round((TouchLook + 0.1f * dir) * 10f) / 10f, 0.3f, 3f); break;
                 case Row.MouseLook: MouseLook = Mathf.Clamp(Mathf.Round((MouseLook + 0.1f * dir) * 10f) / 10f, 0.3f, 3f); break;
                 case Row.InvertY: InvertY = !InvertY; break;
-                case Row.ArcRadius: ArcRadius = Mathf.Clamp(ArcRadius + 20f * dir, 320f, 640f); break;
+                case Row.ArcRadius: ArcRadius = Mathf.Clamp(ArcRadius + 20f * dir, 420f, 640f); break;
                 case Row.ButtonScale: ButtonScale = Mathf.Clamp(Mathf.Round((ButtonScale + 0.1f * dir) * 10f) / 10f, 0.7f, 1.5f); break;
                 case Row.ButtonAlpha: ButtonAlpha = Mathf.Clamp(Mathf.Round((ButtonAlpha + 0.1f * dir) * 10f) / 10f, 0.1f, 0.9f); break;
                 default: LeftHanded = !LeftHanded; break;

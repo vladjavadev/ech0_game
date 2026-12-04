@@ -19,6 +19,7 @@ namespace Ech0Prototype
         public const float TouchArcRadius = 480f;            // default: buttons sit on an arc this far from the free corner (720p pixels; settings menu)...
         public const float TouchArcButton = 120f;            // ...this big
         public const float TouchFireButton = 150f;           // the Sphere, bigger
+        public const float TouchArcEndFactor = 0.85f;        // sprint and jump, at the arc's ends, sit this much closer to the corner
         public const float TouchQGap = 180f;                 // Q sits this far outside the arc
         public const float TouchButtonAlpha = 0.35f;         // default darkness of the buttons (settings menu)
         public const float TouchHudScaleBase = 680f;         // the HUD is drawn as if the screen were this tall
