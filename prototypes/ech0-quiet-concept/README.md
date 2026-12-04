@@ -1,0 +1,68 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: Do quiet rewards (secret passages, hidden artifacts, invisibility) make the player choose silence to explore and noise only deliberately? -->
+<!-- Date: 2026-12-04 -->
+
+# ECH0 — prototype 2 (quiet rewards)
+
+Follows prototype 1 (`../ech0-concept/`, verdict PIVOT, see its `REPORT.md` and `PIVOT-NOTE.md`).
+This project started as a copy of prototype 1; everything listed there is still in it unchanged
+(shadow groups, creatures with weak spots, the Sphere, roamers, day/night, metro base and upgrades,
+Echo pillars and the boss, yellow cracks).
+
+## Hypothesis
+
+If the quiet way gives secret passages, hidden artifacts and invisibility, and noise calls a crowd onto
+a vulnerable hero, the player chooses silence to explore and makes noise only deliberately.
+**True if**, within 15 minutes, the player finds 3+ notes or interiors, sneaks past 3+ shadows
+quietly, makes noise deliberately at least once, and names a scary moment afterwards.
+
+Riskiest assumption tested first: quiet rewards by themselves pull the player into sneaking.
+
+## How to run
+
+1. Unity Hub → Add → this folder (`prototypes/ech0-quiet-concept`), editor 6000.3.29f1.
+2. Open `Assets/Scenes/SampleScene`, press Play, click in the Game view.
+
+Controls: WASD walk (quiet), **Space jump**, Shift sprint (loud), LMB Sphere (loud), **E** read notes /
+take artifacts / use hatches / metro stairs, hold E at a yellow crack, **Q invisibility** (after the
+artifact), 1-4 upgrades at the hearth, F1 the counters, Esc free the mouse.
+
+Every event goes to the Console (`[ECH0 12.3s] ...`); F1 shows the hypothesis summary and its verdict line.
+
+## What is new
+
+- **Vulnerable hero**: 60 HP (was 100), every blow ×1.3.
+- **Noise calls a crowd**: a shot or a sprint draws wandering roamers within 45 m to its spot; each
+  shot may (50%) bring one more roamer from the city, up to 4 above the day/night count.
+- **Jump** (Space, 1.5 m).
+- **Four interiors** with a door to the street: «Квартира з картотекою» (-37, -19, near the start),
+  «Пральня з люком» (-19, 9), «Склад над тунелем» (37, 19), «Кімната на маршруті дахів» (19, -37).
+- **Roof route** (a secret passage creatures cannot climb): crate stairs on the street at x = -25,
+  z ≈ -40, then five low roofs and two planks across the streets at x = 0 and x = 28, along z = -37.
+- **Secret tunnel**: a cellar hatch in the laundry (west) and in the store (east) lead into one tunnel
+  under the quarters; creatures cannot follow (it is off their NavMesh).
+- **Six notes** (placeholder text): three key ones on open routes (the archive flat, the roof-route
+  room, the plaza monument) and three quiet ones (on a roof, in the tunnel, in the store). The quiet
+  ones hint that some things show only in silence.
+- **Five hidden artifacts** (violet, "keys of the secret ending"): visible only when there was no
+  sprint or shot within 30 m for 20 s; noise makes them fade, silence brings them back. Places: the
+  archive flat (the invisibility artifact), the end of the roof route, the tunnel, the store, the east
+  edge street.
+- **Invisibility** (Q): 8 s in which creatures neither see nor hear you; hunting creatures lose you
+  and wander, the boss waits. The first artifact gives 2 charges, each other one 1 more.
+- **Counters** (F1): notes, interiors, roof reached, tunnel trips, artifacts, invisibility uses,
+  shots, sprint bursts, roamers called, shadows passed quietly, and a verdict line.
+
+All values are in `Assets/_Prototype/Scripts/Tuning.cs` (section "Prototype 2"); the places are in
+`QuietWorld.cs`.
+
+Cut on purpose: the secret ending itself (only the key counter), Anxiety, Observers, the detective
+and story (placeholder notes), audio, menus, saving, new creature kinds, upgrade balancing.
+
+## Status
+
+In progress.
+
+## Findings
+
+*(filled in after the playtest debrief)*
