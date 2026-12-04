@@ -63,6 +63,7 @@ namespace Ech0Prototype
             new GameObject("Roamers").AddComponent<RoamerSpawner>();
             new GameObject("HUD").AddComponent<PrototypeHud>();
             TouchControls.CreateIfTouch(); // a phone: on-screen joystick and buttons
+            GameSettings.Create();         // the settings menu (Меню / F2), saved settings
         }
 
         /// <summary>

@@ -16,10 +16,11 @@ namespace Ech0Prototype
         public const float TouchStickRadius = 110f;          // joystick reach, in 720p pixels
         public const float TouchStickDeadZone = 0.15f;
         public const float CrackRingTouchSpeed = 3f;         // ring travel (field radii) per screen-height swipe
-        public const float TouchArcRadius = 400f;            // buttons sit on an arc this far from the bottom-right corner (720p pixels)...
+        public const float TouchArcRadius = 480f;            // default: buttons sit on an arc this far from the free corner (720p pixels; settings menu)...
         public const float TouchArcButton = 120f;            // ...this big
         public const float TouchFireButton = 150f;           // the Sphere, bigger
-        public const float TouchQRadius = 580f;              // Q sits outside the arc
+        public const float TouchQGap = 180f;                 // Q sits this far outside the arc
+        public const float TouchButtonAlpha = 0.35f;         // default darkness of the buttons (settings menu)
         public const float TouchHudScaleBase = 680f;         // the HUD is drawn as if the screen were this tall
         public const float PlayerMaxHealth = 60f;         // prototype 2: a vulnerable hero (was 100)
         public const float CreatureDamageMultiplier = 1.3f; // every blow to the hero hits this much harder

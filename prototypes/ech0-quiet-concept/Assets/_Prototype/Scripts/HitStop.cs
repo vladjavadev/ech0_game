@@ -15,6 +15,7 @@ namespace Ech0Prototype
         /// <summary>Slows the world to Tuning.HitStopScale for a moment of real time.</summary>
         public static void Trigger(float seconds)
         {
+            if (GameSettings.Open) return; // the menu's pause wins
             if (_instance == null) _instance = new GameObject("Hit stop").AddComponent<HitStop>();
             _instance._until = Time.unscaledTime + seconds;
             Time.timeScale = Tuning.HitStopScale;
@@ -22,6 +23,7 @@ namespace Ech0Prototype
 
         void Update()
         {
+            if (GameSettings.Open) return;
             if (Time.timeScale < 1f && Time.unscaledTime >= _until) Time.timeScale = 1f;
         }
 
