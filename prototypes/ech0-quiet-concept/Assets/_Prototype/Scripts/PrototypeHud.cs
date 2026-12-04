@@ -32,6 +32,7 @@ namespace Ech0Prototype
         }
 
         GUIStyle _mark;
+        GUIStyle _hint;
 
         void DrawAlertMarks(PlayerController player, float scale)
         {
@@ -297,17 +298,20 @@ namespace Ech0Prototype
                 GUI.color = Color.white;
             }
 
-            if (Stats.Elapsed < HintSeconds && !player.Finished && GameInput.Touch)
+            if (Stats.Elapsed < HintSeconds && !player.Finished)
             {
-                GUI.Label(new Rect(16, _sh - 70, 1000, 60),
-                    "Ліворуч — джойстик (тихо), праворуч — огляд. «біг» — гучно, «Сфера» — гучно, кличе блукачів. E — записки, люки, артефакти.\nДійди до станції «Кінцева». Утримуй E біля розколу й наводь кільце правим пальцем.",
-                    _style);
-            }
-            else if (Stats.Elapsed < HintSeconds && !player.Finished)
-            {
-                GUI.Label(new Rect(16, _sh - 70, 1000, 60),
-                    "WASD — рух (тихо)   Пробіл — стрибок   Shift — біг (гучно)   ЛКМ — Сфера (гучно, кличе блукачів)   E — записки, люки, артефакти\nДійди до станції «Кінцева» в далекому кутку. Ехо з істот неси в метро (E на сходах) і прокачуйся біля вогнища.   Esc — звільнити мишу",
-                    _style);
+                // Wrapped to the screen width and lifted by its real height, so no line runs off or overlaps.
+                string hint = GameInput.Touch
+                    ? "Ліворуч — джойстик (тихо), праворуч — огляд.\n«біг» і «Сфера» — гучно, кличуть блукачів. E — записки, люки, артефакти.\nДійди до станції «Кінцева». Біля розколу утримуй E і наводь кільце правим пальцем."
+                    : "WASD — рух (тихо)   Пробіл — стрибок   Shift — біг (гучно)   ЛКМ — Сфера (гучно, кличе блукачів)\nE — записки, люки, артефакти   F2 — налаштування   Esc — звільнити мишу\nДійди до станції «Кінцева». Ехо з істот неси в метро (E на сходах) і прокачуйся біля вогнища.";
+                if (_hint == null) _hint = new GUIStyle(_style) { wordWrap = true };
+                float width = _sw - 32f;
+                float height = _hint.CalcHeight(new GUIContent(hint), width);
+                var box = new Rect(16, _sh - height - 14f, width, height);
+                GUI.color = new Color(0f, 0f, 0f, 0.45f);
+                GUI.DrawTexture(new Rect(box.x - 8f, box.y - 4f, box.width + 16f, box.height + 8f), _white);
+                GUI.color = Color.white;
+                GUI.Label(box, hint, _hint);
             }
 
             if (_showDebug)

@@ -91,6 +91,14 @@ namespace Ech0Prototype
         float _lastSeenTime;
         float _senseTimer;
 
+        // Stuck on a corner (see Unstick): a path corner counted as reached a little early can leave the
+        // straight line to the next one through a building's corner.
+        Vector3 _stuckCheckPos;
+        float _stuckTimer;
+        float _backoffTimer;
+        Vector3 _backoffDir;
+        int _stuckCount;
+
         /// <summary>What a creature is doing about the hero, for the HUD's ? and ! marks.</summary>
         public enum Alert { Calm, Suspicious, Hunting, Searching }
 
@@ -535,6 +543,11 @@ namespace Ech0Prototype
 
             // Arm's length: it strikes from here but never walks into you (inside you, shots would pass through it).
             float keep = _cc.radius + (_kind == CreatureKind.Stalker ? Tuning.StalkerKeepGap : Tuning.CreatureKeepGap);
+
+            // Following a path out of sight, it may jam on a corner too: back off and re-plan.
+            if (!_canSee && _kind != CreatureKind.Boss && _phase == Phase.Move && distance > keep + 1f
+                && Unstick(move, out var chaseBackoff, out _))
+                move = chaseBackoff * move.magnitude;
             float toward = Vector3.Dot(move, toDir);
             if (distance < keep && toward > 0f) move -= toDir * toward;
             if (distance < keep * 0.8f) move -= toDir * Tuning.CreaturePushBackSpeed;
@@ -601,6 +614,44 @@ namespace Ech0Prototype
             Vector3 toLast = _lastSeen - transform.position;
             toLast.y = 0f;
             return NextCornerDirection(toLast.sqrMagnitude > 0.01f ? toLast.normalized : toDir);
+        }
+
+        /// <summary>
+        /// Every StuckCheckInterval: if it meant to move but covered less than StuckMinMove, it is jammed
+        /// (usually on a building's corner). It then backs off from the wall at an angle for StuckBackoffTime
+        /// and plans its path again. Returns true while backing off, with the direction to take; again is
+        /// true when this is the second jam in a row (the caller may pick another target).
+        /// </summary>
+        bool Unstick(Vector3 intended, out Vector3 direction, out bool again)
+        {
+            direction = Vector3.zero;
+            again = false;
+            if (_backoffTimer > 0f)
+            {
+                _backoffTimer -= Time.deltaTime;
+                direction = _backoffDir;
+                if (_backoffTimer <= 0f) { _corners = new Vector3[0]; _repathTimer = 0f; } // re-plan from here
+                return true;
+            }
+            _stuckTimer += Time.deltaTime;
+            if (_stuckTimer < Tuning.StuckCheckInterval) return false;
+            Vector3 here = transform.position;
+            Vector3 moved = here - _stuckCheckPos;
+            moved.y = 0f;
+            _stuckCheckPos = here;
+            _stuckTimer = 0f;
+            intended.y = 0f;
+            if (intended.sqrMagnitude < 0.01f || moved.magnitude >= Tuning.StuckMinMove) { _stuckCount = 0; return false; }
+
+            _stuckCount++;
+            again = _stuckCount >= 2;
+            // Back away from where it was pushing, turned 35-60 degrees to one side, so it clears the corner.
+            float side = Random.value < 0.5f ? -1f : 1f;
+            _backoffDir = Quaternion.Euler(0f, side * Random.Range(35f, 60f), 0f) * -intended.normalized;
+            _backoffTimer = Tuning.StuckBackoffTime;
+            direction = _backoffDir;
+            Stats.Log($"{_kind} застряг (раз {_stuckCount}) — відходить і будує шлях наново");
+            return true;
         }
 
         /// <summary>Lost you while hunting: combs the place it last knew of, then wanders.</summary>
@@ -689,7 +740,17 @@ namespace Ech0Prototype
             }
 
             float pace = _searching || _suspicious ? Tuning.SearchSpeedFactor : 1f;
-            Vector3 move = NextCornerDirection(Vector3.zero) * Tuning.RoamerWanderSpeed * pace * DayNight.CreatureSpeedFactor;
+            float roamSpeed = Tuning.RoamerWanderSpeed * pace * DayNight.CreatureSpeedFactor;
+            Vector3 move = NextCornerDirection(Vector3.zero) * roamSpeed;
+            if (Unstick(move, out var backoff, out bool again))
+            {
+                move = backoff * roamSpeed;
+                if (again) // stuck twice running: this target is a bad one, pick another
+                {
+                    _roamTarget = _searching ? SearchPoint() : _suspicious ? _roamTarget : CityLayout.RandomStreetPoint();
+                    _corners = new Vector3[0];
+                }
+            }
             if (move.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(move.normalized),
                     Time.deltaTime * Tuning.CreatureTurnSpeed);

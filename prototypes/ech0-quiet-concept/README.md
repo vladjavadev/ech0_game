@@ -90,6 +90,11 @@ Every event goes to the Console (`[ECH0 12.3s] ...`); F1 shows the hypothesis su
   goes to look (yellow ? over its head, filling), at 1 it hunts (red !). Noise through a wall is
   heard half as far and placed with an error. A hunter that has not seen or heard you for 4 s
   combs the last known spot for 12 s (orange ?), then wanders.
+- **Creatures no longer stick on corners; slower ? phase** (2026-12-04): a moving creature that has
+  covered less than 0.4 m in 1.5 s backs off from the wall at an angle for 0.6 s and re-plans its
+  path (twice in a row: a new target). Sight awareness 0.4/s (was 0.8), close-up boost 3 (2.5),
+  feeling from behind 1.5/s (2.5), so the ? phase leaves time to react. The controls hint wraps to
+  the screen width.
 - **Counters** (F1): notes, interiors, roof reached, tunnel trips, artifacts, invisibility uses,
   shots, sprint bursts, roamers called, shadows passed quietly, and a verdict line.
 
