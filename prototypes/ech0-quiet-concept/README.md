@@ -61,6 +61,11 @@ Every event goes to the Console (`[ECH0 12.3s] ...`); F1 shows the hypothesis su
   marker is in the lit zone, 3 hits opens it quietly for +4, 3 misses crack it and it shatters as a
   smash. Caches may fill the sphere up to 6 past its maximum. Metro stations and a respawn refill it
   to the maximum. Values: `Tuning.cs`, section "Glass caches".
+- **Phone controls on an arc** (2026-12-04): the bottom-right corner is free for the look thumb;
+  round buttons sit on an arc around it (jump, Sphere, E, sprint; Q outside). E moves to the left
+  at a yellow crack so the left thumb holds it while the right one steers the ring.
+- **Easier yellow crack, Stalker keeps its distance** (2026-12-04): hold 4 s (was 5), bigger ring,
+  slower light, gentler strain and decay; the Stalker stops 1.45 m from you and strikes from 1.8 m.
 - **Counters** (F1): notes, interiors, roof reached, tunnel trips, artifacts, invisibility uses,
   shots, sprint bursts, roamers called, shadows passed quietly, and a verdict line.
 

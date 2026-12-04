@@ -11,9 +11,11 @@ namespace Ech0Prototype
     /// <summary>
     /// On-screen controls for a phone, in landscape. A thumb that lands on the left of the screen
     /// (not on a button) is a joystick that walks; one that lands anywhere else (not on a button)
-    /// turns the camera, or moves the crack's ring while E is held. Buttons: the Sphere, jump,
-    /// sprint (a toggle that switches off when you stop walking), E (held for a crack, on the left so
-    /// the right thumb can steer the ring), Q, the counters, restart, and upgrades 1-4 at the hearth.
+    /// turns the camera, or moves the crack's ring while E is held. The bottom-right corner is kept
+    /// free for that thumb; round buttons sit on an arc around it: jump, the Sphere, E, sprint (a
+    /// toggle that switches off when you stop walking), and Q outside the arc. E moves to the left at
+    /// a yellow crack, so the left thumb holds it while the right one steers the ring. Also the
+    /// counters, restart, and upgrades 1-4 at the hearth.
     /// Runs before every other script, so their reads see this frame's touches.
     /// </summary>
     [DefaultExecutionOrder(-1000)]
@@ -45,6 +47,9 @@ namespace Ech0Prototype
         bool _stickActive;
         GUIStyle _label;
         Texture2D _white;
+        static Texture2D _circle;
+        static bool _useLeft;          // E sits on the left (at a yellow crack)
+        static float _useMovedTime = -100f;
 
         /// <summary>Adds the controls when the game runs on a phone.</summary>
         public static void CreateIfTouch()
@@ -63,11 +68,13 @@ namespace Ech0Prototype
             bool playing = player != null && !finished;
             switch (b)
             {
-                case Button.Fire: r = new Rect(w - 210 * u, h - 230 * u, 170 * u, 170 * u); return playing;
-                case Button.Jump: r = new Rect(w - 370 * u, h - 150 * u, 130 * u, 130 * u); return playing;
-                case Button.Sprint: r = new Rect(w - 370 * u, h - 300 * u, 130 * u, 130 * u); return playing;
-                case Button.Invisibility: r = new Rect(w - 200 * u, h - 370 * u, 120 * u, 120 * u); return playing && player.InvisibilityCharges > 0;
-                case Button.Use: r = new Rect(40 * u, h - 470 * u, 140 * u, 140 * u); return playing;
+                case Button.Jump: r = OnArc(9f, Tuning.TouchArcRadius, Tuning.TouchArcButton); return playing;
+                case Button.Fire: r = OnArc(34f, Tuning.TouchArcRadius, Tuning.TouchFireButton); return playing;
+                case Button.Use:
+                    r = _useLeft ? new Rect(40 * u, h - 470 * u, 140 * u, 140 * u) : OnArc(58f, Tuning.TouchArcRadius, Tuning.TouchArcButton);
+                    return playing;
+                case Button.Sprint: r = OnArc(82f, Tuning.TouchArcRadius, Tuning.TouchArcButton); return playing;
+                case Button.Invisibility: r = OnArc(46f, Tuning.TouchQRadius, Tuning.TouchArcButton - 10f); return playing && player.InvisibilityCharges > 0;
                 case Button.Stats: r = new Rect(w - 150 * u, 100 * u, 130 * u, 70 * u); return player != null;
                 case Button.Restart: r = new Rect(w / 2f - 120 * u, h - 140 * u, 240 * u, 100 * u); return finished;
                 default:
@@ -76,6 +83,47 @@ namespace Ech0Prototype
                     var hall = MetroHall.Instance;
                     return playing && player.Underground && hall != null && hall.PlayerNearHearth;
             }
+        }
+
+        /// <summary>A round button of the given size (720p pixels) at an angle on an arc around the
+        /// bottom-right corner: 0 degrees is along the bottom edge, 90 straight up the right edge.</summary>
+        static Rect OnArc(float degrees, float radius, float size)
+        {
+            float u = Unit, w = Screen.width, h = Screen.height, s = size * u, m = 10f * u;
+            float a = degrees * Mathf.Deg2Rad;
+            float cx = Mathf.Min(w - radius * u * Mathf.Cos(a), w - s / 2f - m);
+            float cy = Mathf.Min(h - radius * u * Mathf.Sin(a), h - s / 2f - m);
+            return new Rect(cx - s / 2f, cy - s / 2f, s, s);
+        }
+
+        /// <summary>Puts E on the left at a yellow crack; it stays where it is while held.</summary>
+        static void PlaceUse()
+        {
+            if (_held[(int)Button.Use]) return;
+            bool left = YellowCrack.Near != null || YellowCrack.Active != null;
+            if (left == _useLeft) return;
+            _useLeft = left;
+            _useMovedTime = Time.time;
+        }
+
+        static bool IsRound(Button b) => b == Button.Fire || b == Button.Jump || b == Button.Sprint || b == Button.Use || b == Button.Invisibility;
+
+        static Texture2D Circle()
+        {
+            if (_circle != null) return _circle;
+            const int n = 128;
+            _circle = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[n * n];
+            float c = (n - 1) / 2f;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                    px[y * n + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(c - d));
+                }
+            _circle.SetPixels(px);
+            _circle.Apply();
+            return _circle;
         }
 
         static string Caption(Button b)
@@ -135,6 +183,8 @@ namespace Ech0Prototype
             foreach (var id in _fingers.Keys) if (!_seen.Contains(id)) gone.Add(id);
             foreach (var id in gone) _fingers.Remove(id);
 
+            PlaceUse();
+
             Vector2 stick = Vector2.zero;
             if (_stickActive)
             {
@@ -170,9 +220,10 @@ namespace Ech0Prototype
             for (int i = 0; i < ButtonCount; i++)
             {
                 if (!Layout((Button)i, out Rect r)) continue;
-                bool lit = _held[i] || (i == (int)Button.Sprint && SprintOn);
+                bool lit = _held[i] || (i == (int)Button.Sprint && SprintOn)
+                           || (i == (int)Button.Use && Time.time - _useMovedTime < 0.6f); // E just moved: show where
                 GUI.color = lit ? new Color(1f, 0.8f, 0.4f, 0.45f) : new Color(0f, 0f, 0f, 0.35f);
-                GUI.DrawTexture(r, _white);
+                GUI.DrawTexture(r, IsRound((Button)i) ? Circle() : _white);
                 GUI.color = new Color(1f, 0.9f, 0.7f, 0.8f);
                 GUI.Label(r, Caption((Button)i), _label);
             }

@@ -465,7 +465,7 @@ namespace Ech0Prototype
                 move *= Tuning.CreatureFrenzyMultiplier;
 
             // Arm's length: it strikes from here but never walks into you (inside you, shots would pass through it).
-            float keep = _cc.radius + Tuning.CreatureKeepGap;
+            float keep = _cc.radius + (_kind == CreatureKind.Stalker ? Tuning.StalkerKeepGap : Tuning.CreatureKeepGap);
             float toward = Vector3.Dot(move, toDir);
             if (distance < keep && toward > 0f) move -= toDir * toward;
             if (distance < keep * 0.8f) move -= toDir * Tuning.CreaturePushBackSpeed;
@@ -482,7 +482,8 @@ namespace Ech0Prototype
             _cc.Move(move * Time.deltaTime);
 
             _attackCooldown -= Time.deltaTime;
-            float reach = Tuning.CreatureAttackRange + (_kind == CreatureKind.Crawler ? 0.3f : _kind == CreatureKind.Boss ? 1.2f : 0f);
+            float reach = _kind == CreatureKind.Stalker ? Tuning.StalkerAttackRange
+                : Tuning.CreatureAttackRange + (_kind == CreatureKind.Crawler ? 0.3f : _kind == CreatureKind.Boss ? 1.2f : 0f);
             if (distance < reach && _attackCooldown <= 0f)
             {
                 _attackCooldown = Tuning.CreatureAttackCooldown;

@@ -1,5 +1,5 @@
 # Android build of the active Unity prototype, to install on a phone.
-# Runs when started by hand (Actions > Android build > Run workflow) or when this file changes.
+# Runs when started by hand (Actions > Android build > Run workflow) or when this file changes on main.
 # The .apk comes out as a downloadable artifact (Actions > the run > Artifacts > ech0-quiet-android)
 # and as a GitHub Release (tag build-<run number>), which Obtainium on the phone watches for updates.
 # It is signed with the project's own key, the same on every build, so a new build installs over the
@@ -13,6 +13,7 @@ name: Android build
 on:
   workflow_dispatch:
   push:
+    branches: [main] # a push of the same commits to a work branch must not publish a second release
     paths:
       - '.github/workflows/android-build.yml'
 

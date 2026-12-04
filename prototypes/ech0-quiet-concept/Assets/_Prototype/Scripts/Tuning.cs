@@ -16,6 +16,10 @@ namespace Ech0Prototype
         public const float TouchStickRadius = 110f;          // joystick reach, in 720p pixels
         public const float TouchStickDeadZone = 0.15f;
         public const float CrackRingTouchSpeed = 3f;         // ring travel (field radii) per screen-height swipe
+        public const float TouchArcRadius = 400f;            // buttons sit on an arc this far from the bottom-right corner (720p pixels)...
+        public const float TouchArcButton = 120f;            // ...this big
+        public const float TouchFireButton = 150f;           // the Sphere, bigger
+        public const float TouchQRadius = 580f;              // Q sits outside the arc
         public const float TouchHudScaleBase = 680f;         // the HUD is drawn as if the screen were this tall
         public const float PlayerMaxHealth = 60f;         // prototype 2: a vulnerable hero (was 100)
         public const float CreatureDamageMultiplier = 1.3f; // every blow to the hero hits this much harder
@@ -106,6 +110,8 @@ namespace Ech0Prototype
         public const float StalkerSpeed = 5.2f;           // was 4.2; between walking and sprinting, frenzied 7.5 > sprint 6.5
         public const int StalkerHits = 3;
         public const float StalkerDamage = 20f;
+        public const float StalkerKeepGap = 1f;           // stops this far beyond its radius: its head juts forward, closer it fills the camera
+        public const float StalkerAttackRange = 1.8f;     // must stay beyond radius + keep gap (1.45), or it could never strike
 
         // Lunger (Стрибун): creeps closer, winds up, dashes, then stands exposed
         public const float LungerApproachSpeed = 4.2f;    // was 3.2
@@ -217,16 +223,16 @@ namespace Ech0Prototype
         public const float CrackBottom = 0.4f;            // the seam hangs from this height...
         public const float CrackHeight = 2.4f;            // ...this tall
         public const float CrackUseRadius = 2.8f;         // stand this close and hold E
-        public const float CrackHoldTime = 5f;            // seconds on the light to seal it
-        public const float CrackRingRadius = 0.22f;       // the ring's size, in the HUD field (field radius = 1)
+        public const float CrackHoldTime = 4f;            // seconds on the light to seal it (was 5: a little easier)
+        public const float CrackRingRadius = 0.26f;       // (was 0.22) the ring's size, in the HUD field (field radius = 1)
         public const float CrackRingMouseSpeed = 0.004f;  // field units per pixel of mouse movement
-        public const float CrackDotSpeed = 0.7f;          // how fast the light runs its path
+        public const float CrackDotSpeed = 0.6f;          // (was 0.7) how fast the light runs its path
         public const float CrackFieldPixels = 170f;       // the HUD field's radius on screen
         public const float CrackGraceTime = 1.5f;         // no strain from losing the light at the start
         public const float CrackOnTargetRelief = 0.1f;    // strain eased per second while the light is in the ring
         public const float CrackSpeedUp = 1.2f;           // the light wanders this much faster near the end
-        public const float CrackProgressDecay = 0.12f;    // progress lost per second off the light or letting go
-        public const float CrackOffTargetStrain = 0.35f;  // strain per second off the light
+        public const float CrackProgressDecay = 0.09f;    // (was 0.12) progress lost per second off the light or letting go
+        public const float CrackOffTargetStrain = 0.28f;  // (was 0.35) strain per second off the light
         public const float CrackMoveStrain = 1.4f;        // strain per second while moving
         public const float CrackDamageStrain = 0.5f;      // strain per hit taken
         public const float CrackNoiseStrain = 0.4f;       // strain per unit of loud noise strength nearby
