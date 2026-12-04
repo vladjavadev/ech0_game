@@ -52,9 +52,37 @@ namespace Ech0Prototype
         void OnEnable() { NoiseBus.Emitted += OnNoise; }
         void OnDisable() { NoiseBus.Emitted -= OnNoise; }
 
+        /// <summary>Invisibility switched on: every shadow this close forgets its fear, a panicking one
+        /// included (no creature is born from it). Returns how many were calmed.</summary>
+        public static int CalmAround(Vector3 point, float radius)
+        {
+            int n = 0;
+            foreach (var s in Object.FindObjectsByType<ShadowFigure>(FindObjectsSortMode.None))
+            {
+                if (s._state == State.Gone) continue;
+                Vector3 d = s.transform.position - point;
+                d.y = 0f;
+                if (d.magnitude > radius) continue;
+                bool had = s._fear > 0.01f || s._state == State.Panicking || s._alarmTimer >= 0f;
+                s._fear = 0f;
+                s._alarmTimer = -1f;
+                if (s._state == State.Panicking)
+                {
+                    s._state = State.Wandering;
+                    s.transform.position = s._home;
+                }
+                s._material.SetColor("_BaseColor", CalmColor);
+                if (had) n++;
+            }
+            return n;
+        }
+
         void OnNoise(Vector3 position, float radius, float strength, FearCause cause)
         {
             if (_state != State.Wandering) return;
+            // Invisible: steps and running go unnoticed (a shot still does not).
+            var player = PlayerController.Instance;
+            if (player != null && player.Invisible && (cause == FearCause.Step || cause == FearCause.Sprint)) return;
             Vector3 d = position - transform.position;
             d.y = 0f;
             float distance = d.magnitude;
@@ -122,6 +150,7 @@ namespace Ech0Prototype
         /// <summary>Being close frightens a shadow even in silence; the closer, the faster.</summary>
         void FeelPresence(PlayerController player)
         {
+            if (player.Invisible) return; // walk right through it: it does not feel you
             Vector3 d = player.transform.position - transform.position;
             d.y = 0f;
             float distance = d.magnitude;

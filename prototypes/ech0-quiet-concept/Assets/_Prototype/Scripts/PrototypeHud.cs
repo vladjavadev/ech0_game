@@ -59,7 +59,7 @@ namespace Ech0Prototype
             var weapon = player.GetComponent<SphereWeapon>();
             GUI.Label(new Rect(16, 12, 900, 30),
                 $"Здоров'я {player.Health:0}/{Upgrades.MaxHealth:0}    Заряди {Mathf.FloorToInt(weapon.Charges)}/{weapon.MaxCharges}    Ехо {Upgrades.Echo}    Записки {Stats.NotesRead}/{Note.Total}    Ключі {Stats.ArtifactsFound}/{HiddenArtifact.Total}" +
-                (player.InvisibilityCharges > 0 ? $"    Q — невидимість ({player.InvisibilityCharges})" : ""),
+                (player.InvisibilitySeconds > 0f ? $"    Q — невидимість ({player.InvisibilitySeconds:0} с)" : ""),
                 _style);
 
             // Stamina bar: amber, red while out of breath
@@ -117,8 +117,22 @@ namespace Ech0Prototype
                 GUI.color = new Color(0.35f, 0.3f, 0.8f, 0.18f);
                 GUI.DrawTexture(new Rect(0, 0, _sw, _sh), _white);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(0, _sh * 0.12f, _sw, 30),
-                    $"невидимий: {player.InvisibleUntil - Time.time:0.0} с", _big);
+            }
+            // The invisibility pool: a violet bar at the bottom, bright while on, blinking near the end.
+            if (player.InvisibilitySeconds > 0f || player.Invisible)
+            {
+                float bw = 360f, bx = (_sw - bw) / 2f, by = _sh - 46f;
+                float fill = Mathf.Clamp01(player.InvisibilitySeconds / Tuning.InvisibilityBarSeconds);
+                bool warn = player.Invisible && player.InvisibilitySeconds < Tuning.InvisibilityWarnTime;
+                float a = !player.Invisible ? 0.45f : warn ? (Mathf.Sin(Time.time * 18f) > 0f ? 1f : 0.25f) : 1f;
+                GUI.color = new Color(0f, 0f, 0f, 0.55f * Mathf.Max(a, 0.6f));
+                GUI.DrawTexture(new Rect(bx, by, bw, 12), _white);
+                GUI.color = new Color(0.7f, 0.45f, 1f, a);
+                GUI.DrawTexture(new Rect(bx, by, bw * fill, 12), _white);
+                GUI.color = new Color(1f, 1f, 1f, Mathf.Max(a, 0.6f));
+                GUI.Label(new Rect(0, by - 30f, _sw, 28),
+                    player.Invisible ? $"невидимий: {player.InvisibilitySeconds:0.0} с   (Q — вимкнути)" : $"невидимість: {player.InvisibilitySeconds:0.0} с   (Q)", _big);
+                GUI.color = Color.white;
             }
             if (Note.Reading != null)
             {

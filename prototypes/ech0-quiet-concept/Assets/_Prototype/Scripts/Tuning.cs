@@ -109,18 +109,18 @@ namespace Ech0Prototype
         public const float BloomScatter = 0.7f;           // how far it spreads (0..1)
 
         // Stalker (Переслідувач): steady straight chase
-        public const float StalkerSpeed = 5.2f;           // was 4.2; between walking and sprinting, frenzied 7.5 > sprint 6.5
+        public const float StalkerSpeed = 4.4f;           // was 5.2; frenzied about 6.3 < sprint 6.5, so running gets away
         public const int StalkerHits = 3;
         public const float StalkerDamage = 20f;
-        public const float StalkerKeepGap = 1f;           // stops this far beyond its radius: its head juts forward, closer it fills the camera
-        public const float StalkerAttackRange = 1.8f;     // must stay beyond radius + keep gap (1.45), or it could never strike
+        public const float StalkerKeepGap = 1.55f;        // stops 2.0 m away (was 1.45): its head juts forward, closer it fills the camera
+        public const float StalkerAttackRange = 2.3f;     // must stay beyond radius + keep gap (2.0), or it could never strike
 
         // Lunger (Стрибун): creeps closer, winds up, dashes, then stands exposed
         public const float LungerApproachSpeed = 4.2f;    // was 3.2
-        public const float LungerTriggerDistance = 9f;
+        public const float LungerTriggerDistance = 6.5f;  // was 9: the shorter leap must still reach you
         public const float LungerWindupTime = 0.45f;
-        public const float LungerDashSpeed = 15f;         // was 13
-        public const float LungerDashTime = 0.55f;
+        public const float LungerDashSpeed = 14f;         // was 15; leap about 5.6 m (was 8.3)
+        public const float LungerDashTime = 0.4f;         // was 0.55
         public const float LungerRecoverTime = 1.3f;
         public const int LungerHits = 2;
         public const float LungerDamage = 25f;
@@ -279,9 +279,13 @@ namespace Ech0Prototype
         public const float ArtifactQuietRadius = 30f;     // a loud noise (sprint, shot) this close hides a hidden artifact...
         public const float ArtifactQuietTime = 20f;       // ...for this long; silence brings it back
         public const float ArtifactFadeSpeed = 1.5f;
-        public const float InvisibilityTime = 8f;         // Q: creatures neither see nor hear you
-        public const int InvisibilityFirstCharges = 2;    // the invisibility artifact gives this many...
-        public const int InvisibilityChargesPerArtifact = 1; // ...every other hidden artifact one more
+        // Invisibility (Q): a pool of seconds from hidden artifacts. Q switches it on and off; it drains only while on.
+        // Creatures neither see nor hear you; shadows feel neither your presence nor your steps (a shot still scares them).
+        public const float InvisibilityFirstSeconds = 16f;    // the invisibility artifact gives this many seconds...
+        public const float InvisibilitySecondsPerArtifact = 8f; // ...every other hidden artifact this many more
+        public const float InvisibilityCalmRadius = 35f;      // switching it on calms every shadow this close (fear and panic gone)
+        public const float InvisibilityBarSeconds = 16f;      // the HUD bar is full at this many seconds
+        public const float InvisibilityWarnTime = 2f;         // the bar blinks for the last seconds
         public const float RoomHeight = 3.2f;             // interiors: one storey with a door to the street
         public const float RouteRoofHeight = 6f;          // the buildings of the roof route
         public const float CrateStep = 1.2f;              // crate stairs up to the roof route

@@ -92,11 +92,11 @@ namespace Ech0Prototype
         void Take(PlayerController player)
         {
             Stats.ArtifactsFound++;
-            int charges = _invisibility ? Tuning.InvisibilityFirstCharges : Tuning.InvisibilityChargesPerArtifact;
-            player.InvisibilityCharges += charges;
+            float seconds = _invisibility ? Tuning.InvisibilityFirstSeconds : Tuning.InvisibilitySecondsPerArtifact;
+            player.InvisibilitySeconds += seconds;
             string what = _invisibility ? "Артефакт невидимості: Q — сховатися від істот" : "Прихований артефакт";
             PrototypeHud.Flash($"{what}. Ключі таємної кінцівки {Stats.ArtifactsFound}/{Total}");
-            Stats.Log($"{what} ({Stats.ArtifactsFound}/{Total}), невидимість +{charges}");
+            Stats.Log($"{what} ({Stats.ArtifactsFound}/{Total}), невидимість +{seconds:0} с");
             Vfx.SealBurst(transform.position + Vector3.up, Violet);
             All.Remove(this);
             Destroy(gameObject);

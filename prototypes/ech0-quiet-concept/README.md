@@ -53,8 +53,12 @@ Every event goes to the Console (`[ECH0 12.3s] ...`); F1 shows the hypothesis su
   sprint or shot within 30 m for 20 s; noise makes them fade, silence brings them back. Places: the
   archive flat (the invisibility artifact), the end of the roof route, the tunnel, the store, the east
   edge street.
-- **Invisibility** (Q): 8 s in which creatures neither see nor hear you; hunting creatures lose you
-  and wander, the boss waits. The first artifact gives 2 charges, each other one 1 more.
+- **Invisibility** (Q): a pool of seconds from hidden artifacts (the invisibility artifact 16 s, each
+  other one 8 s more). Q switches it on and off; it drains only while on, shown as a violet bar at
+  the bottom that blinks for the last 2 s. While on, creatures neither see nor hear you (hunting
+  ones lose you and wander, the boss waits) and shadows feel neither your presence nor your steps,
+  so you can walk right through them; a shot still scares them. Switching it on calms every shadow
+  within 35 m, a panicking one included. Off in the metro.
 - **Glass caches and no recharge** (added 2026-12-04): sphere charges no longer come back by
   themselves. Ten dark glass caches on the streets hold them. A short press of E smashes one: +2,
   louder than a shot. Holding E opens the "don't crack the glass" timing game: press E while the
@@ -72,6 +76,9 @@ Every event goes to the Console (`[ECH0 12.3s] ...`); F1 shows the hypothesis su
   Скасувати, Стандартно. Saved in PlayerPrefs as shares of the screen.
 - **Easier yellow crack, Stalker keeps its distance** (2026-12-04): hold 4 s (was 5), bigger ring,
   slower light, gentler strain and decay; the Stalker stops 1.45 m from you and strikes from 1.8 m.
+- **Slower Stalker, shorter Lunger leap** (2026-12-04): Stalker speed 4.4 (was 5.2; when you
+  sprint about 6.3, so running gets away), stops 2.0 m away, strikes from 2.3 m. Lunger leap about
+  5.6 m (was 8.3), winds up from 6.5 m (was 9).
 - **Counters** (F1): notes, interiors, roof reached, tunnel trips, artifacts, invisibility uses,
   shots, sprint bursts, roamers called, shadows passed quietly, and a verdict line.
 

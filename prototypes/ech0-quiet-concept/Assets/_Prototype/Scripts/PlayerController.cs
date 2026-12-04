@@ -28,11 +28,10 @@ namespace Ech0Prototype
         public bool Underground { get; set; }
         /// <summary>Time of the last stairs trip or respawn, for the HUD's fade.</summary>
         public float LastTeleportTime { get; private set; } = -10f;
-        /// <summary>Invisibility charges from hidden artifacts (Q).</summary>
-        public int InvisibilityCharges { get; set; }
-        /// <summary>Time invisibility ends; creatures neither see nor hear the hero until then.</summary>
-        public float InvisibleUntil { get; private set; } = -10f;
-        public bool Invisible => Time.time < InvisibleUntil;
+        /// <summary>Seconds of invisibility left, from hidden artifacts. Drains only while invisible.</summary>
+        public float InvisibilitySeconds { get; set; }
+        /// <summary>Q is on: creatures neither see nor hear the hero, shadows do not feel them.</summary>
+        public bool Invisible { get; private set; }
 
         CharacterController _cc;
         float _pitch;
@@ -113,13 +112,17 @@ namespace Ech0Prototype
             IsSprinting = moving && GameInput.SprintHeld && !Exhausted && Stamina > 0f;
             if (IsSprinting && !wasSprinting) Stats.SprintStarts++;
 
-            // Invisibility from a hidden artifact
-            if (GameInput.InvisibilityPressed && !Invisible && InvisibilityCharges > 0 && !Underground)
+            // Invisibility from hidden artifacts: Q switches it on and off; the pool drains only while on.
+            if (GameInput.InvisibilityPressed)
             {
-                InvisibilityCharges--;
-                InvisibleUntil = Time.time + Tuning.InvisibilityTime;
-                Stats.InvisibilityUses++;
-                Stats.Log($"Невидимість на {Tuning.InvisibilityTime:0} с (лишилося {InvisibilityCharges})");
+                if (Invisible) SetInvisible(false);
+                else if (InvisibilitySeconds > 0f && !Underground) SetInvisible(true);
+            }
+            if (Invisible && (Underground || Finished)) SetInvisible(false); // the metro is safe anyway: keep the seconds
+            if (Invisible)
+            {
+                InvisibilitySeconds = Mathf.Max(0f, InvisibilitySeconds - Time.deltaTime);
+                if (InvisibilitySeconds <= 0f) SetInvisible(false);
             }
             UpdateStamina();
             float speed = IsSprinting ? Tuning.SprintSpeed : Exhausted ? Tuning.ExhaustedWalkSpeed : Tuning.WalkSpeed;
@@ -217,6 +220,20 @@ namespace Ech0Prototype
             Exhausted = false;
         }
 
+        void SetInvisible(bool on)
+        {
+            if (on == Invisible) return;
+            Invisible = on;
+            if (!on)
+            {
+                Stats.Log($"Невидимість вимкнено (лишилося {InvisibilitySeconds:0.0} с)");
+                return;
+            }
+            Stats.InvisibilityUses++;
+            int calmed = ShadowFigure.CalmAround(transform.position, Tuning.InvisibilityCalmRadius);
+            Stats.Log($"Невидимість увімкнено ({InvisibilitySeconds:0.0} с), заспокоєно тіней: {calmed}");
+        }
+
         void RefillSphere()
         {
             var weapon = GetComponent<SphereWeapon>();
@@ -231,7 +248,8 @@ namespace Ech0Prototype
             Upgrades.Reset();
             var weapon = GetComponent<SphereWeapon>();
             if (weapon != null) weapon.ResetCharges();
-            InvisibilityCharges = 0;
+            SetInvisible(false);
+            InvisibilitySeconds = 0f;
             if (DayNight.Instance != null) DayNight.Instance.ResetClock();
             Finished = false;
             Stats.Reset();

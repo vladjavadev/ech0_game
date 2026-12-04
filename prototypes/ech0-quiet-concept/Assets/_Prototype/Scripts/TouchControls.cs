@@ -81,7 +81,7 @@ namespace Ech0Prototype
                 case Button.Fire: r = ButtonLayout.RectOf(ButtonLayout.Slot.Fire); return playing;
                 case Button.Use: r = ButtonLayout.RectOf(_useLeft ? ButtonLayout.Slot.UseCrack : ButtonLayout.Slot.Use); return playing;
                 case Button.Sprint: r = ButtonLayout.RectOf(ButtonLayout.Slot.Sprint); return playing;
-                case Button.Invisibility: r = ButtonLayout.RectOf(ButtonLayout.Slot.Invisibility); return playing && player.InvisibilityCharges > 0;
+                case Button.Invisibility: r = ButtonLayout.RectOf(ButtonLayout.Slot.Invisibility); return playing && (player.InvisibilitySeconds > 0f || player.Invisible);
                 case Button.Stats: r = ButtonLayout.RectOf(ButtonLayout.Slot.Stats); return player != null;
                 case Button.Settings: r = ButtonLayout.RectOf(ButtonLayout.Slot.Settings); return player != null;
                 case Button.Restart: r = new Rect(w / 2f - 120 * u, h - 140 * u, 240 * u, 100 * u); return finished;
